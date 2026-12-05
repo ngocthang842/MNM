@@ -3,22 +3,31 @@ Wrapper phát hiện khuôn mặt dùng YuNet (thread-safe).
 Sau này thay model: chỉ cần giữ format trả về {x, y, w, h, score, landmarks}.
 """
 import threading
+import urllib.request
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 MODEL_PATH = Path(__file__).parent / "models" / "face_detection_yunet_2023mar.onnx"
+MODEL_URL = (
+    "https://github.com/opencv/opencv_zoo/raw/main/models/"
+    "face_detection_yunet/face_detection_yunet_2023mar.onnx"
+)
 
 
 class FaceDetector:
     def __init__(self, model_path: str = str(MODEL_PATH), score_threshold: float = 0.6):
-        if not Path(model_path).exists():
-            raise FileNotFoundError(
-                f"Không tìm thấy model: {model_path}\n"
-                f"Tải tại: https://github.com/opencv/opencv_zoo/raw/main/models/"
-                f"face_detection_yunet/face_detection_yunet_2023mar.onnx"
-            )
+        mp = Path(model_path)
+        if not mp.exists():
+            mp.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                urllib.request.urlretrieve(MODEL_URL, str(mp))
+            except Exception as exc:
+                raise FileNotFoundError(
+                    f"Không tìm thấy model: {model_path} và không tự tải được ({exc}).\n"
+                    f"Tải tại: {MODEL_URL}"
+                ) from exc
         self._lock = threading.Lock()
         self.detector = cv2.FaceDetectorYN.create(
             model_path, "", (320, 320),

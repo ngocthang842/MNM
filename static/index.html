@@ -9,10 +9,15 @@
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12151c;--card:#1b2030;--tx:#e8ebf2;--mut:#98a2b3;--bd:#2c3347;--pri:#6b93ff;--ok:#5fd18a;--okbg:#17301f;--bad:#ff7b72;--hl:#3a3320;--warn:#fbbf24}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.app{display:grid;grid-template-columns:170px 1fr 330px;min-height:100vh}
+.app{display:grid;grid-template-columns:195px 1fr 330px;min-height:100vh}
 nav{background:var(--card);border-right:1px solid var(--bd);padding:14px 0}
-nav h1{font-size:13px;margin:0 14px 12px;color:var(--mut);font-weight:600}
-nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--tx);padding:10px 14px;font:inherit;cursor:pointer;border-left:3px solid transparent}
+nav h1{font-size:13px;margin:0 14px 10px;color:var(--mut);font-weight:600}
+nav .cls-box{margin:0 12px 12px;padding:10px;background:var(--bg);border:1px solid var(--bd);border-radius:8px}
+nav .cls-lbl{font-size:11px;color:var(--mut);font-weight:600;margin-bottom:6px;display:block}
+nav .cls-sel{width:100%;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;font-weight:600;margin-bottom:6px;cursor:pointer}
+nav .cls-add{display:block;width:100%;text-align:center;background:var(--card);border:1px dashed var(--pri);color:var(--pri);border-radius:6px;padding:5px 8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
+nav .cls-add:hover{background:var(--pri);color:#fff;border-style:solid}
+nav button.nav-btn,nav > button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--tx);padding:10px 14px;font:inherit;cursor:pointer;border-left:3px solid transparent}
 nav button.on{background:var(--bg);border-left-color:var(--pri);font-weight:600}
 nav .who{margin:14px 14px 4px;font-size:12px;color:var(--mut);border-top:1px solid var(--bd);padding-top:10px}
 main{padding:14px;min-width:0}
@@ -43,13 +48,21 @@ button.g.on{background:var(--pri);border-color:var(--pri);color:#fff}
 button.d{background:none;border:1px solid var(--bd);color:var(--bad);border-radius:6px;padding:7px 10px;font:inherit;cursor:pointer}
 button:disabled{opacity:.4;cursor:not-allowed}
 button.sm{padding:4px 8px;font-size:12px}
-.face{display:grid;grid-template-columns:64px 1fr;gap:10px;border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:10px;position:relative}
+.face{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px;position:relative}
 .face.hl{background:var(--hl)}.face.done{background:var(--okbg)}
-.face img,.noimg{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#000;cursor:zoom-in}
+.face img,.noimg{width:58px;height:58px;object-fit:cover;border-radius:8px;background:#000;cursor:zoom-in}
 .noimg{display:grid;place-items:center;color:#aaa;font-size:11px;cursor:default;text-align:center}
-.row{display:flex;gap:6px;margin-top:6px}
-.row input{flex:1;min-width:0;padding:7px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
-.sug{position:absolute;left:82px;right:8px;background:var(--card);border:1px solid var(--bd);border-radius:6px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18);max-height:150px;overflow:auto}
+.face-hd{display:flex;justify-content:space-between;align-items:center;gap:4px;min-width:0}
+.face-hd .tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.face-acts{display:inline-flex;gap:4px;flex-shrink:0}
+.mbtn{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:5px;padding:2px 6px;font-size:11px;cursor:pointer;line-height:1.3;white-space:nowrap}
+.mbtn:hover{border-color:var(--pri);color:var(--pri)}
+.mbtn.ai{color:var(--pri);border-color:rgba(36,87,214,.35);background:rgba(36,87,214,.06);font-weight:600}
+.mbtn.del{color:var(--bad)}
+.mbtn.del:hover{border-color:var(--bad);background:#fde8e8}
+.row{display:flex;gap:5px;margin-top:5px;min-width:0}
+.row input{width:100%;min-width:0;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-size:13px}
+.sug{position:absolute;left:74px;right:8px;background:var(--card);border:1px solid var(--bd);border-radius:6px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18);max-height:150px;overflow:auto}
 .sug div{padding:7px 9px;cursor:pointer}.sug div:hover{background:var(--bg)}
 .tag{font-size:12px;color:var(--mut)}
 .ok{color:var(--ok);font-weight:600}
@@ -118,22 +131,45 @@ tr:hover td{background:var(--bg)}
 .rag-src summary{cursor:pointer;color:var(--pri);font-weight:600;font-size:11.5px;user-select:none}
 .src-item{margin-top:6px;padding:7px 9px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;font-size:11.5px}
 .src-item pre{margin:4px 0 0;white-space:pre-wrap;font:inherit;color:var(--mut)}
+.date-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.dchip{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:16px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
+.dchip.saved{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.dchip.open{background:#fff4dd;border-color:var(--warn);color:var(--warn)}
+.dchip.on{box-shadow:0 0 0 2px var(--pri);transform:translateY(-1px)}
+.sface-box{margin-top:5px;padding:4px 6px;background:var(--bg);border:1px solid var(--bd);border-radius:6px}
+.sface-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);margin-bottom:2px}
+.sface-item{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 5px;border-radius:4px;cursor:pointer;font-size:11.5px;border:0;background:none;width:100%;text-align:left;color:var(--tx);min-width:0}
+.sface-item span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sface-item:hover{background:var(--okbg);color:var(--ok)}
+.chat-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mode-seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--bg)}
+.mode-seg button{border:0;background:none;color:var(--mut);padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.mode-seg button.on{background:var(--pri);color:#fff}
+.ext-box{margin-top:8px;padding:7px 9px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;font-size:11.5px}
+.ext-row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed var(--bd)}
+.ext-row:last-child{border-bottom:0}
 .kb-item{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-top:8px;background:var(--bg)}
 .kb-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .field-lbl{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px;font-weight:600}
 .in-full{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
 @media (max-width:980px){.rag-grid{grid-template-columns:1fr}.chat-card{height:68vh}}
-@media (max-width:860px){.app{grid-template-columns:1fr}nav{display:flex;border:0;border-bottom:1px solid var(--bd);padding:0;overflow-x:auto}nav h1,nav .who{display:none}nav button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent;width:auto}nav button.on{border-bottom-color:var(--pri)}aside{border-left:0;max-height:none}.detail-grid{grid-template-columns:1fr}}
+@media (max-width:860px){.app{grid-template-columns:1fr}nav{display:flex;align-items:center;border:0;border-bottom:1px solid var(--bd);padding:4px 8px;overflow-x:auto;gap:4px}nav h1,nav .who,nav .cls-lbl{display:none}nav .cls-box{display:flex;align-items:center;gap:6px;margin:0 6px 0 0;padding:4px 6px;flex-shrink:0}nav .cls-sel{margin-bottom:0;width:auto;max-width:170px}nav .cls-add{width:auto;white-space:nowrap;padding:5px 8px}nav > button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent;width:auto}nav > button.on{border-bottom-color:var(--pri)}aside{border-left:0;max-height:none}.detail-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="app">
 <nav>
 <h1>ĐIỂM DANH AI</h1>
+<div class="cls-box">
+  <span class="cls-lbl">Lớp học đang quản lý</span>
+  <select id="classSelect" class="cls-sel" onchange="onClassChange(this.value)"></select>
+  <button type="button" class="cls-add" onclick="openAddClassModal()">+ Thêm lớp</button>
+</div>
 <button id="t1" class="on" onclick="tab(1)">📷 Điểm danh</button>
 <button id="t2" onclick="tab(2)">📊 Dashboard</button>
 <button id="t3" onclick="tab(3)">📁 Data</button>
 <button id="t4" onclick="tab(4)">🤖 Trợ lý RAG</button>
+<button onclick="openShareModal()" style="color:var(--pri);font-weight:600">🌐 Link &amp; QR Điểm danh</button>
 <div class="who" id="who">Giáo viên</div>
 <button onclick="changePw()">🔑 Đổi mật khẩu</button>
 <button onclick="logout()">🚪 Đăng xuất</button>
@@ -142,12 +178,19 @@ tr:hover td{background:var(--bg)}
 <main>
 <div id="v1">
 <div class="card">
-  <div class="drop" id="drop">
-    <div>📷 Kéo thả ảnh điểm danh vào đây, hoặc</div>
-    <div style="margin-top:8px"><label class="p" style="display:inline-block;cursor:pointer;background:var(--pri);color:#fff;border-radius:6px;padding:8px 12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <b>📅 Ngày điểm danh:</b>
+      <input type="date" id="dateIn" style="padding:6px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-weight:600">
+    </div>
+    <span class="pill ok" id="classSessBadge">Đã lưu: 0 buổi</span>
+  </div>
+  <div id="dateChipsWrap" class="date-chips" style="margin-bottom:10px"></div>
+  <div class="drop" id="drop" style="padding:14px">
+    <div>📷 Kéo thả ảnh điểm danh vào đây, hoặc <label style="display:inline-block;cursor:pointer;background:var(--pri);color:#fff;border-radius:6px;padding:6px 11px;margin-left:4px;font-weight:600">
       Chọn ảnh <input type="file" id="fileIn" accept="image/*" style="display:none">
     </label></div>
-    <div class="tag" id="status" style="margin-top:8px"></div>
+    <div class="tag" id="status" style="margin-top:6px"></div>
   </div>
 </div>
 
@@ -172,11 +215,9 @@ tr:hover td{background:var(--bg)}
 </div>
 
 <div class="card">
-  <h2>Thông tin buổi điểm danh</h2>
-  <div style="margin-bottom:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center">
-    <span><label class="tag">Ngày điểm danh:</label>
-    <input type="date" id="dateIn" style="padding:7px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;margin-left:6px"></span>
-    <label><input type="checkbox" id="openChk" onchange="toggleOpen()" disabled> Cho sinh viên tự chọn mặt (mở điểm danh)</label>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+    <h2 style="margin:0">Chốt buổi điểm danh</h2>
+    <label style="cursor:pointer"><input type="checkbox" id="openChk" onchange="toggleOpen()" disabled> Cho sinh viên tự chọn mặt (mở điểm danh)</label>
     <span class="tag" id="selfCnt"></span>
   </div>
   <div class="stats">
@@ -189,7 +230,6 @@ tr:hover td{background:var(--bg)}
     <button class="p" id="save" onclick="save()" disabled>💾 Lưu buổi điểm danh</button>
     <span id="msg" class="ok"></span>
   </div>
-  <div class="tag" style="margin-top:6px">Sinh viên đăng nhập bằng MSSV, vào thấy ảnh này và tự chọn mặt mình. Bạn xem lại ở cột bên phải rồi bấm Lưu. Sau khi lưu, vào tab Data/Dashboard để đánh dấu "vắng có phép".</div>
 </div>
 </div>
 
@@ -199,7 +239,7 @@ tr:hover td{background:var(--bg)}
       <h2 style="margin:0">Tổng quan lớp <span class="tag" id="dClassTag"></span></h2>
       <div style="display:flex;gap:6px">
         <button class="g sm" onclick="tab(4)">🤖 Hỏi Trợ lý AI</button>
-        <button class="p sm" onclick="location.href='/api/export/attendance.csv'">📥 Xuất Excel (CSV)</button>
+        <button class="p sm" onclick="exportCSV()">📥 Xuất Excel (CSV)</button>
       </div>
     </div>
     <div class="stats" style="margin-top:8px">
@@ -208,37 +248,36 @@ tr:hover td{background:var(--bg)}
       <div class="stat ok"><b id="dPresentAll">0</b><span>Tổng lượt có mặt</span></div>
       <div class="stat bad"><b id="dAbsentAll">0</b><span>Tổng lượt vắng</span></div>
       <div class="stat warn"><b id="dExcusedAll">0</b><span>Trong đó vắng có phép</span></div>
+      <div class="stat bad"><b id="dBannedCnt">0</b><span>Bị cấm thi (&gt;20% vắng)</span></div>
       <div class="stat"><b id="dAvg">0</b><span>TB có mặt/buổi</span></div>
       <div class="stat ok"><b id="dToday">—</b><span>Có mặt hôm nay</span></div>
     </div>
   </div>
 
   <div class="card">
-    <h2>Chi tiết theo sinh viên</h2>
+    <h2>Chi tiết chuyên cần &amp; Điều kiện dự thi</h2>
     <div class="filters">
       <input id="dSearch" placeholder="🔍 Tìm MSSV hoặc tên..." oninput="renderDashboard()" style="flex:1;min-width:200px">
+      <select id="dStatusFilter" onchange="renderDashboard()">
+        <option value="all">Tất cả trạng thái</option>
+        <option value="banned">🔴 Cấm thi (&gt;20% vắng)</option>
+        <option value="warning">🟡 Cảnh báo (15–20%)</option>
+        <option value="ok">🟢 Đủ ĐK dự thi (≤15%)</option>
+      </select>
       <select id="dSort" onchange="renderDashboard()">
         <option value="id">Sắp xếp: MSSV</option>
-        <option value="pct_asc">Tỉ lệ thấp → cao</option>
-        <option value="pct_desc">Tỉ lệ cao → thấp</option>
+        <option value="abs_desc">Vắng nhiều → ít</option>
+        <option value="abs_asc">Vắng ít → nhiều</option>
         <option value="name">Tên A→Z</option>
       </select>
     </div>
     <div class="wrap">
       <table>
-        <thead><tr><th>MSSV</th><th>Họ tên</th><th>Số buổi</th><th>Trong đó vắng có phép</th><th>Tỉ lệ</th><th></th><th></th></tr></thead>
+        <thead><tr><th>MSSV</th><th>Họ tên</th><th>Có mặt</th><th>Có phép / Không phép</th><th>Tỉ lệ vắng</th><th>Điều kiện thi</th><th></th></tr></thead>
         <tbody id="dTbody"></tbody>
       </table>
     </div>
-    <div class="tag" style="margin-top:6px">Vắng gồm cả có phép và không phép. Tỉ lệ = (số buổi có mặt + 0,5 × số buổi vắng có phép) / tổng buổi (vắng có phép được nửa điểm, vắng không phép là 0). "Xem" hiện ảnh mặt của sinh viên ở từng ngày.</div>
-  </div>
-
-  <div class="card">
-    <h2>Lịch sử buổi điểm danh</h2>
-    <div class="wrap"><table>
-      <thead><tr><th>Ngày</th><th>Có mặt</th><th>Vắng</th><th>Trong đó có phép</th><th>Tỉ lệ</th><th></th></tr></thead>
-      <tbody id="dSessTbody"></tbody>
-    </table></div>
+    <div class="tag" style="margin-top:6px">Quy chế: Vắng không phép tính 1,0 buổi · Vắng có phép tính nhẹ 0,5 buổi. Tỉ lệ vắng = (không phép + 0,5 × có phép) / tổng buổi. <b>Vắng &gt; 20% = Cấm thi</b> · 15%–20% = Cảnh báo · ≤ 15% = Đủ ĐK. (Quản lý danh sách từng buổi xem ở tab <b>Data</b>).</div>
   </div>
 </div>
 
@@ -246,7 +285,7 @@ tr:hover td{background:var(--bg)}
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <h2 style="margin:0">Quản lý điểm danh theo ngày</h2>
-      <button class="p sm" onclick="location.href='/api/export/attendance.csv'">📥 Xuất báo cáo Excel (CSV)</button>
+      <button class="p sm" onclick="exportCSV()">📥 Xuất báo cáo Excel (CSV)</button>
     </div>
     <div class="filters">
       <input type="date" id="fDate" onchange="loadSessions()">
@@ -280,10 +319,10 @@ tr:hover td{background:var(--bg)}
   </div>
 
   <div class="card">
-    <h2>Import danh sách lớp (CSV)</h2>
-    <div class="tag">Hai cột, mỗi dòng một sinh viên: <code>MSSV,Họ tên</code>. Dòng tiêu đề tự bỏ qua. Import chỉ thêm mới hoặc cập nhật tên, không xoá ai và không mất lịch sử điểm danh.</div>
+    <h2>Import danh sách lớp (CSV / Excel .xlsx)</h2>
+    <div class="tag">Hỗ trợ cả file <b>Excel (.xlsx)</b> lẫn <b>CSV (.csv)</b> với hai cột: <code>MSSV, Họ tên</code>. Dòng tiêu đề tự bỏ qua. Import chỉ thêm mới hoặc cập nhật tên, không xoá ai và không mất lịch sử điểm danh.</div>
     <div style="margin-top:8px">
-      <input type="file" id="csvIn" accept=".csv,text/csv">
+      <input type="file" id="csvIn" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
       <button class="p" style="margin-left:6px" onclick="importCSV()">Import</button>
     </div>
     <div class="tag" id="csvMsg" style="margin-top:8px"></div>
@@ -291,81 +330,45 @@ tr:hover td{background:var(--bg)}
 </div>
 
 <div id="v4" class="hide">
-  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px">
-    <div>
-      <b>🤖 Trợ lý Hỏi đáp Điểm danh bằng Ngôn ngữ Tự nhiên (RAG + XLNNTN)</b>
-      <div class="tag" id="ragStatBar">Đang tải thông tin chỉ mục RAG...</div>
+  <div class="card chat-card" style="height:calc(100vh - 34px);min-height:540px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+      <h2 style="margin:0">🤖 Trợ lý Hỏi đáp Điểm danh</h2>
+      <button class="g sm" onclick="clearChat()">🗑 Xoá hội thoại</button>
     </div>
-    <button class="g sm" onclick="clearChat()">🗑 Xoá hội thoại</button>
-  </div>
-
-  <div class="rag-grid">
-    <div class="card chat-card">
-      <div class="chips">
-        <button class="chip" onclick="askChip('Hôm nay những ai vắng học?')">📅 Hôm nay ai vắng?</button>
-        <button class="chip" onclick="askChip('Sinh viên nào vắng nhiều nhất hoặc dưới 80% chuyên cần?')">⚠️ Cảnh báo &lt; 80%</button>
-        <button class="chip" onclick="askChip('Tình hình chuyên cần của Đặng Ngọc Thắng?')">👤 Hồ sơ SV05</button>
-        <button class="chip" onclick="askChip('Buổi mới nhất lớp đi học bao nhiêu người?')">📷 Buổi mới nhất</button>
-        <button class="chip" onclick="askChip('Tổng quan chuyên cần của cả lớp?')">📊 Tổng quan lớp</button>
-        <button class="chip" onclick="askChip('Cách tính tỉ lệ chuyên cần như thế nào?')">📘 Công thức chuyên cần</button>
-      </div>
-      <div class="chat-log" id="chatLog"></div>
-      <div class="chat-in">
-        <textarea id="chatInput" placeholder="Nhập câu hỏi tiếng Việt có dấu hoặc không dấu (VD: ban Thang ngay 26/11 co di hoc ko?)..."
-          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
-        <button class="p" id="chatSendBtn" onclick="sendChat()">Gửi ↵</button>
-      </div>
+    <div class="chips">
+      <button class="chip" onclick="askChip('Hôm nay những ai vắng học?')">📅 Hôm nay ai vắng?</button>
+      <button class="chip" onclick="askChip('Những sinh viên nào bị cấm thi hoặc vắng trên 20%?')">🚨 Ai bị cấm thi (&gt;20%)?</button>
+      <button class="chip" onclick="askChip('Buổi mới nhất lớp đi học bao nhiêu người?')">📷 Buổi mới nhất</button>
+      <button class="chip" onclick="askChip('Tổng quan chuyên cần của cả lớp?')">📊 Tổng quan lớp</button>
+      <button class="chip" onclick="askChip('Buổi nào vắng nhiều nhất và buổi nào đông nhất?')">📈 So sánh các buổi</button>
+      <button class="chip" onclick="askChip('Cách tính tỉ lệ vắng và ngưỡng 20% cấm thi như thế nào?')">📘 Quy chế 20%</button>
     </div>
-
-    <div>
-      <div class="card">
-        <h2>📚 Kho tri thức bổ sung (RAG Knowledge Base)</h2>
-        <div class="tag">Nạp thêm quy chế môn học, lịch thi, thông báo lớp để Chatbot tự động phân đoạn (chunking), lập chỉ mục BM25 + TF-IDF và trả lời sinh viên.</div>
-        <label class="field-lbl">Tiêu đề tài liệu</label>
-        <input class="in-full" id="kbTitle" placeholder="VD: Quy định cấm thi & lịch báo cáo cuối kỳ">
-        <label class="field-lbl">Nội dung</label>
-        <textarea class="in-full" id="kbContent" rows="4" placeholder="Nhập quy định, lịch học bù, thang điểm chuyên cần..."></textarea>
-        <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
-          <button class="p sm" onclick="addKbDoc()">＋ Nạp vào RAG</button>
-          <span class="tag" id="kbMsg"></span>
+    <div class="chat-log" id="chatLog"></div>
+    <div class="chat-in">
+      <textarea id="chatInput" placeholder="Đặt câu hỏi bằng tiếng Việt có dấu hoặc không dấu (VD: ai bi cam thi, ngay 28/10 ai vang?)..."
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
+      <button class="p" id="chatSendBtn" onclick="sendChat()">Gửi ↵</button>
+    </div>
+    <div class="chat-foot">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span class="tag">Chế độ:</span>
+        <div class="mode-seg">
+          <button type="button" id="modeLocalBtn" class="on" onclick="setChatMode('local')">⚡ Local (Nhanh)</button>
+          <button type="button" id="modeGeminiBtn" onclick="setChatMode('gemini')">🧠 Học sâu (Gemini)</button>
         </div>
-        <div id="kbList" style="margin-top:8px;max-height:240px;overflow:auto"></div>
+        <button type="button" class="g sm" id="geminiKeyBtn" onclick="configGeminiKey()" title="Lưu Gemini API Key 1 lần để dùng mãi mãi">🔑 API Key <span id="geminiKeyState" class="tag"></span></button>
       </div>
-
-      <div class="card">
-        <h2>⚙️ Cấu hình Mô hình Sinh (Generator)</h2>
-        <div class="tag">Mặc định chạy <b>Local XLNNTN</b> (offline 100%, không cần API key). Có thể kết nối thêm LLM để diễn đạt câu trả lời tự do hơn.</div>
-        <label class="field-lbl">Chế độ sinh câu trả lời</label>
-        <select class="in-full" id="cfgProvider" onchange="toggleCfgFields()">
-          <option value="local">Local XLNNTN (Offline · Không cần API Key)</option>
-          <option value="gemini">Google Gemini API</option>
-          <option value="openai">OpenAI / Tương thích (Groq, OpenRouter...)</option>
-          <option value="ollama">Ollama Cục bộ (Local LLM)</option>
-        </select>
-        <div id="cfgExtra" class="hide">
-          <label class="field-lbl">Tên Model (để trống = mặc định)</label>
-          <input class="in-full" id="cfgModel" placeholder="VD: gemini-2.5-flash / gpt-4o-mini / qwen2.5:3b">
-          <div id="cfgUrlWrap">
-            <label class="field-lbl">Base URL</label>
-            <input class="in-full" id="cfgBaseUrl" placeholder="VD: http://localhost:11434 hoặc https://api.openai.com/v1">
-          </div>
-          <div id="cfgKeyWrap">
-            <label class="field-lbl">API Key <span id="cfgKeyBadge" class="tag"></span></label>
-            <input class="in-full" type="password" id="cfgApiKey" placeholder="Để trống nếu giữ nguyên key đã lưu">
-          </div>
-        </div>
-        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
-          <button class="p sm" onclick="saveRagConfig()">💾 Lưu cấu hình</button>
-          <span class="tag" id="cfgMsg"></span>
-        </div>
-      </div>
+      <span class="tag">Mỗi câu trả lời đều kèm dữ liệu trích xuất để đối chiếu</span>
     </div>
   </div>
 </div>
 </main>
 
 <aside id="side">
-<h2>Mặt cắt ra <span class="tag" id="cnt"></span></h2>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px">
+  <h2 style="margin:0">Mặt cắt ra <span class="tag" id="cnt"></span></h2>
+  <button class="g sm hide" id="btnSfaceAll" onclick="suggestAllSface()" title="Gợi ý nhanh bằng AI SFace cho các mặt chưa gán (học từ >= 2 buổi)">✨ Gợi ý AI</button>
+</div>
 <div id="faces"><div class="tag">Chưa có ảnh. Thả ảnh vào để bắt đầu.</div></div>
 </aside>
 </div>
@@ -376,6 +379,42 @@ tr:hover td{background:var(--bg)}
     <div id="mBody"></div>
   </div>
 </div>
+<div class="modal hide" id="classModal" onclick="if(event.target===this)closeAddClassModal()">
+  <div class="mbox" style="max-width:420px">
+    <div class="mhead"><h2>Thêm lớp học mới</h2><button class="g sm" onclick="closeAddClassModal()">✕ Đóng</button></div>
+    <div>
+      <label class="field-lbl">Mã lớp (VD: MNM-02, IT001...)</label>
+      <input class="in-full" id="newClassCode" placeholder="Nhập mã lớp..." onkeydown="if(event.key==='Enter')$('newClassName').focus()">
+      <label class="field-lbl">Tên lớp học</label>
+      <input class="in-full" id="newClassName" placeholder="VD: Lớp · Trí tuệ nhân tạo" onkeydown="if(event.key==='Enter')submitAddClass()">
+      <div class="tag bad" id="newClassErr" style="margin-top:8px;min-height:16px"></div>
+      <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px">
+        <button class="g" onclick="closeAddClassModal()">Huỷ</button>
+        <button class="p" id="btnCreateClass" onclick="submitAddClass()">＋ Tạo lớp học</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal hide" id="shareModal" onclick="if(event.target===this)closeShareModal()">
+  <div class="mbox" style="max-width:480px;text-align:center">
+    <div class="mhead"><h2>🌐 Link &amp; Mã QR Điểm danh</h2><button class="g sm" onclick="closeShareModal()">✕ Đóng</button></div>
+    <div id="shareBody">
+      <div class="tag" id="shareModeTag" style="margin-bottom:10px">Đang kiểm tra đường truyền...</div>
+      <div id="qrWrap" style="margin:10px auto;padding:12px;background:#fff;border:1px solid var(--bd);border-radius:12px;display:inline-block">
+        <img id="qrImg" alt="QR Điểm danh" style="width:240px;height:240px;display:block">
+      </div>
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <input class="in-full" id="shareUrlIn" readonly onclick="this.select()" style="font-weight:600;text-align:center">
+        <button class="p" onclick="copyShareUrl()" style="white-space:nowrap">📋 Copy</button>
+      </div>
+      <div id="tunnelBox" class="hide" style="margin-top:12px;padding:10px;background:var(--bg);border:1px dashed var(--pri);border-radius:8px">
+        <div class="tag" style="margin-bottom:8px">Hiện đang ở chế độ mạng nội bộ. Bấm nút dưới để mở <b>Link HTTPS Online</b> cho sinh viên dùng <b>4G/5G hoặc Wi-Fi bất kỳ</b> đều vào được:</div>
+        <button class="p" id="btnStartTunnel" onclick="startCloudflareTunnel()">⚡ Bật Link Online</button>
+      </div>
+      <div class="tag ok" id="shareMsg" style="margin-top:8px;min-height:18px"></div>
+    </div>
+  </div>
+</div>
 <div class="modal hide" id="lightbox" onclick="this.classList.add('hide')"><img id="lbImg" alt=""></div>
 
 <script>
@@ -384,6 +423,8 @@ const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replac
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+let CLASSES = [];
+let CURRENT_CLASS_ID = parseInt(localStorage.getItem("selected_class_id") || "1", 10) || 1;
 let STUDENTS = [], CLASS_CODE = "", CLASS_NAME = "";
 let IMG = null, faces = [], pickId = null;
 let V = null;          // khung nhìn: {cx, cy, w, fitted}
@@ -391,6 +432,71 @@ let DASH = null, editIdx = null;
 let MODE = "pan", op = null, dragMoved = false, curTab = 1, lastSig = "";
 let pendingCalls = 0, saveChain = Promise.resolve(), detailCtx = null;
 const MIN = 12;
+
+function withClassUrl(url){
+  if(!url.startsWith("/api/") || url.startsWith("/api/classes") || url.startsWith("/api/auth/") || url.startsWith("/api/rag/config") || url.startsWith("/api/public-url")) return url;
+  if(/[?&]class_id=/.test(url)) return url;
+  return url + (url.includes("?") ? "&" : "?") + "class_id=" + encodeURIComponent(CURRENT_CLASS_ID);
+}
+
+function closeShareModal(){ $("shareModal").classList.add("hide"); }
+
+function renderShareInfo(info){
+  const url = info.url || location.origin;
+  $("shareUrlIn").value = url;
+  $("qrImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=" + encodeURIComponent(url);
+  if(info.is_public){
+    $("shareModeTag").innerHTML = `<span class="pill ok">🟢 ĐANG ONLINE PUBLIC</span> Sinh viên dùng 4G/5G hoặc Wi-Fi bất kỳ quét mã QR bên dưới để điểm danh`;
+    $("tunnelBox").classList.add("hide");
+  } else {
+    $("shareModeTag").innerHTML = `<span class="pill warn">🟡 MẠNG NỘI BỘ (LAN/Local)</span> Hãy bật Link Online bên dưới nếu khác mạng Wi-Fi`;
+    $("tunnelBox").classList.remove("hide");
+  }
+}
+
+async function openShareModal(){
+  $("shareMsg").textContent = "";
+  $("shareModal").classList.remove("hide");
+  try{
+    const info = await api("GET", "/api/public-url");
+    renderShareInfo(info);
+  }catch(e){
+    renderShareInfo({url: location.origin, is_public: !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)});
+  }
+}
+
+async function startCloudflareTunnel(){
+  const btn = $("btnStartTunnel");
+  btn.disabled = true;
+  btn.textContent = "⏳ Đang tải & kết nối Cloudflare (5–15 giây)...";
+  $("shareMsg").textContent = "";
+  try{
+    const info = await api("POST", "/api/public-url/start");
+    renderShareInfo(info);
+    $("shareMsg").textContent = "✔ Đã tạo Link HTTPS Công khai thành công!";
+  }catch(e){
+    $("shareMsg").textContent = "❌ " + e.message;
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "⚡ Bật Link Online (Cloudflare Tunnel)";
+  }
+}
+
+async function copyShareUrl(){
+  const v = $("shareUrlIn").value;
+  try{
+    await navigator.clipboard.writeText(v);
+    $("shareMsg").textContent = "✔ Đã copy link: " + v;
+  }catch(e){
+    $("shareUrlIn").select();
+    document.execCommand("copy");
+    $("shareMsg").textContent = "✔ Đã copy link!";
+  }
+}
+
+function exportCSV(){
+  location.href = withClassUrl("/api/export/attendance.csv");
+}
 
 function todayISO(){
   const d = new Date();
@@ -406,14 +512,133 @@ const newFid = () => Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b
 $("dateIn").value = todayISO();
 
 async function api(method, url, body){
-  const r = await fetch(url, {method, headers:{"Content-Type":"application/json"},
+  const fullUrl = withClassUrl(url);
+  const r = await fetch(fullUrl, {method, headers:{"Content-Type":"application/json"},
     body: body === undefined ? undefined : JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
   if(r.status === 401){ location.href = "/"; throw new Error("Hết phiên đăng nhập"); }
-  if(!r.ok) throw new Error(j.detail || r.statusText);
+  if(!r.ok){
+    const det = Array.isArray(j.detail)
+      ? j.detail.map(x => x.msg || JSON.stringify(x)).join("; ")
+      : (typeof j.detail === "object" && j.detail !== null ? JSON.stringify(j.detail) : j.detail);
+    throw new Error(det || r.statusText);
+  }
   return j;
 }
 const jget = url => api("GET", url);
+
+/* ---------- Quản lý Đa lớp học (Multi-class) ---------- */
+async function loadClasses(){
+  const j = await api("GET", "/api/classes");
+  CLASSES = j.classes || [];
+  if(!CLASSES.some(c => c.id === CURRENT_CLASS_ID)){
+    CURRENT_CLASS_ID = CLASSES.length ? CLASSES[0].id : 1;
+  }
+  localStorage.setItem("selected_class_id", String(CURRENT_CLASS_ID));
+  renderClassSelect();
+}
+
+function renderClassSelect(){
+  const sel = $("classSelect");
+  if(!sel) return;
+  sel.innerHTML = CLASSES.map(c =>
+    `<option value="${c.id}">${esc(c.code)} - ${esc(c.name)}</option>`
+  ).join("");
+  sel.value = String(CURRENT_CLASS_ID);
+}
+
+let CLASS_DATES = [];
+let SFACE_SUG = {};
+
+async function loadRollDates(){
+  try{
+    const j = await jget("/api/roll-dates");
+    CLASS_DATES = j.dates || [];
+  }catch(e){ CLASS_DATES = []; }
+  renderDateChips();
+}
+
+function renderDateChips(){
+  const cur = $("dateIn").value;
+  const savedCnt = CLASS_DATES.filter(d => d.has_session).length;
+  $("classSessBadge").textContent = `Đã lưu: ${savedCnt} buổi`;
+  const wrap = $("dateChipsWrap");
+  if(!CLASS_DATES.length){
+    wrap.innerHTML = `<span class="tag">Lớp này chưa có buổi điểm danh nào. Hãy chọn ngày và tải ảnh lên để bắt đầu.</span>`;
+    return;
+  }
+  wrap.innerHTML = `<span class="tag">Bấm nhanh buổi đã có:</span>` + CLASS_DATES.map(d => {
+    const cls = (d.has_session ? "saved" : "open") + (d.date === cur ? " on" : "");
+    const title = d.has_session
+      ? `Đã lưu chính thức (${d.present_count} SV có mặt) — Bấm để mở ảnh`
+      : `Đã tải ảnh (${d.faces_count} mặt, chưa bấm Lưu buổi)`;
+    const icon = d.has_session ? "🟢" : "🟡";
+    const sub = d.has_session ? ` (${d.present_count})` : " (chưa lưu)";
+    return `<button type="button" class="dchip ${cls}" title="${esc(title)}" onclick="selectClassDate('${esc(d.date)}')">${icon} ${fmtDate(d.date)}${sub}</button>`;
+  }).join("");
+}
+
+function selectClassDate(d){
+  $("dateIn").value = d;
+  loadRoll(d);
+}
+
+async function onClassChange(val){
+  const cid = parseInt(val, 10);
+  if(!cid || cid === CURRENT_CLASS_ID) return;
+  CURRENT_CLASS_ID = cid;
+  localStorage.setItem("selected_class_id", String(CURRENT_CLASS_ID));
+  editIdx = null;
+  detailCtx = null;
+  SFACE_SUG = {};
+  $("detailCard").classList.add("hide");
+  $("stuMsg").textContent = "";
+  $("csvMsg").textContent = "";
+  $("msg").textContent = "";
+  await loadStudents();
+  await loadRollDates();
+  await loadRoll($("dateIn").value);
+  if(curTab === 2) await loadDashboard();
+  if(curTab === 3) await loadSessions();
+}
+
+function openAddClassModal(){
+  $("newClassCode").value = "";
+  $("newClassName").value = "";
+  $("newClassErr").textContent = "";
+  $("classModal").classList.remove("hide");
+  setTimeout(() => $("newClassCode").focus(), 50);
+}
+
+function closeAddClassModal(){
+  $("classModal").classList.add("hide");
+}
+
+async function submitAddClass(){
+  const code = $("newClassCode").value.trim();
+  const name = $("newClassName").value.trim();
+  const errEl = $("newClassErr");
+  const btn = $("btnCreateClass");
+  if(!code || !name){
+    errEl.textContent = "Vui lòng nhập đầy đủ Mã lớp và Tên lớp";
+    return;
+  }
+  btn.disabled = true;
+  errEl.textContent = "";
+  try{
+    const res = await api("POST", "/api/classes", {code, name});
+    closeAddClassModal();
+    await loadClasses();
+    if(res.class && res.class.id){
+      $("classSelect").value = String(res.class.id);
+      await onClassChange(res.class.id);
+    }
+  }catch(e){
+    errEl.textContent = "Lỗi: " + e.message;
+  }finally{
+    btn.disabled = false;
+  }
+}
 
 async function logout(){ await fetch("/api/auth/logout", {method:"POST"}); location.href = "/"; }
 async function changePw(){
@@ -495,13 +720,94 @@ async function resetPw(i){
   catch(e){ $("stuMsg").textContent = "Lỗi: " + e.message; }
 }
 
+function bufToBase64(buf){
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for(let i = 0; i < bytes.length; i += 8192){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  return btoa(bin);
+}
+
+function parseXlsxInBrowser(buf){
+  /* Giải nén file .xlsx (ZIP) ngay trên trình duyệt bằng DecompressionStream để tương thích cả khi server chưa restart */
+  const u8 = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  const files = {};
+  let off = 0;
+  while(off + 30 <= u8.length && dv.getUint32(off, true) === 0x04034b50){
+    const method = dv.getUint16(off + 8, true);
+    const compSize = dv.getUint32(off + 18, true);
+    const nameLen = dv.getUint16(off + 26, true);
+    const extraLen = dv.getUint16(off + 28, true);
+    const name = new TextDecoder().decode(u8.subarray(off + 30, off + 30 + nameLen));
+    const dataStart = off + 30 + nameLen + extraLen;
+    const compData = u8.subarray(dataStart, dataStart + compSize);
+    files[name] = {method, compData};
+    off = dataStart + compSize;
+  }
+  async function readEntry(entry){
+    if(!entry) return "";
+    if(entry.method === 0) return new TextDecoder().decode(entry.compData);
+    if(entry.method === 8 && typeof DecompressionStream !== "undefined"){
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(entry.compData); writer.close();
+      const out = await new Response(ds.readable).arrayBuffer();
+      return new TextDecoder().decode(out);
+    }
+    return null;
+  }
+  return (async () => {
+    const ssXml = await readEntry(files["xl/sharedStrings.xml"]);
+    const shared = [];
+    if(ssXml){
+      const doc = new DOMParser().parseFromString(ssXml, "application/xml");
+      doc.querySelectorAll("si").forEach(si => {
+        shared.push(Array.from(si.querySelectorAll("t")).map(t => t.textContent || "").join(""));
+      });
+    }
+    const sheetKey = Object.keys(files).sort().find(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k));
+    const shXml = await readEntry(files[sheetKey]);
+    if(!shXml) return null;
+    const doc = new DOMParser().parseFromString(shXml, "application/xml");
+    const lines = [];
+    doc.querySelectorAll("row").forEach(r => {
+      const vals = [];
+      r.querySelectorAll("c").forEach(c => {
+        const t = c.getAttribute("t") || "";
+        let v = "";
+        if(t === "inlineStr") v = Array.from(c.querySelectorAll("t")).map(x => x.textContent || "").join("");
+        else {
+          const vel = c.querySelector("v");
+          const rv = vel ? (vel.textContent || "") : "";
+          v = (t === "s" && shared[+rv] !== undefined) ? shared[+rv] : rv;
+        }
+        vals.push(v.trim().replace(/,/g, " "));
+      });
+      if(vals.length >= 2 && (vals[0] || vals[1])) lines.push(vals.slice(0, 2).join(","));
+    });
+    return lines.join("\n");
+  })();
+}
+
 async function importCSV(){
   const f = $("csvIn").files[0];
-  if(!f){ $("csvMsg").textContent = "Chưa chọn file CSV"; return; }
-  const text = (await f.text()).replace(/^﻿/, "");
+  if(!f){ $("csvMsg").textContent = "Chưa chọn file CSV hoặc Excel (.xlsx)"; return; }
   try{
-    const j = await api("POST", "/api/import-students", {csv_text: text});
-    $("csvMsg").textContent = `✔ Đã nạp ${j.count} sinh viên (thêm mới hoặc cập nhật tên)`;
+    const buf = await f.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    const isXlsx = /\.xlsx$/i.test(f.name) || (u8[0] === 0x50 && u8[1] === 0x4b);
+    const file_b64 = bufToBase64(buf);
+    let csv_text = "";
+    if(isXlsx){
+      const parsedCsv = await parseXlsxInBrowser(buf).catch(() => null);
+      csv_text = parsedCsv || ("__XLSX_BASE64__:" + file_b64);
+    } else {
+      csv_text = (await f.text()).replace(/^\uFEFF/, "");
+    }
+    const j = await api("POST", "/api/import-students", {csv_text, file_b64, filename: f.name});
+    $("csvMsg").textContent = `✔ Đã nạp ${j.count} sinh viên vào lớp ${CLASS_CODE} (thêm mới hoặc cập nhật tên)`;
     await loadStudents();
   }catch(e){ $("csvMsg").textContent = "Lỗi: " + e.message; }
 }
@@ -516,13 +822,15 @@ function setRoll(r){
   IMG = {image_id:r.image_id, image_url:r.image_url, image_width:r.image_width, image_height:r.image_height, date:r.date, is_open:r.is_open};
   faces = r.faces.map(f => ({...f, student:null, by:null}));
   applyClaims(r.claims);
-  pickId = null; V = null; lastSig = claimSig(r.claims, r.is_open);
+  pickId = null; V = null; SFACE_SUG = {}; lastSig = claimSig(r.claims, r.is_open);
   $("openChk").checked = r.is_open;
+  renderDateChips();
   render();
 }
 function clearRoll(){
-  IMG = null; faces = []; pickId = null; V = null; lastSig = "";
+  IMG = null; faces = []; pickId = null; V = null; SFACE_SUG = {}; lastSig = "";
   $("openChk").checked = false;
+  renderDateChips();
   render();
 }
 async function loadRoll(date){
@@ -578,15 +886,16 @@ async function upload(file){
   if(IMG && IMG.date === date && faces.some(f => f.student) &&
      !confirm("Ngày này đã có ảnh và các lựa chọn khuôn mặt. Tải ảnh mới sẽ xoá hết lựa chọn của ngày này. Tiếp tục?")) return;
   $("status").textContent = "Đang nhận diện...";
-  const fd = new FormData(); fd.append("date", date); fd.append("file", file);
+  const fd = new FormData(); fd.append("date", date); fd.append("file", file); fd.append("class_id", String(CURRENT_CLASS_ID));
   try{
-    const r = await fetch("/api/detect", {method:"POST", body:fd});
+    const r = await fetch(withClassUrl("/api/detect"), {method:"POST", body:fd});
     if(r.status === 401){ location.href = "/"; return; }
     if(!r.ok){ const e = await r.json().catch(()=>({})); throw new Error(e.detail || r.statusText); }
     const j = await r.json();
     setRoll(j.roll);
     $("msg").textContent = "";
     $("status").textContent = `Tìm thấy ${faces.length} khuôn mặt. Sinh viên đã có thể đăng nhập để tự chọn mặt.`;
+    loadRollDates();
   }catch(err){
     $("status").textContent = "Lỗi: " + err.message;
   }
@@ -746,6 +1055,8 @@ new ResizeObserver(() => { if(IMG && V){ V.fitted ? fitView() : applyView(); } }
 document.addEventListener("keydown", e => {
   if(e.key === "Escape"){
     if(!$("lightbox").classList.contains("hide")) $("lightbox").classList.add("hide");
+    else if(!$("shareModal").classList.contains("hide")) closeShareModal();
+    else if(!$("classModal").classList.contains("hide")) closeAddClassModal();
     else if(!$("modal").classList.contains("hide")) closeModal();
     return;
   }
@@ -824,28 +1135,50 @@ function drawOverlay(){
 
 function renderSide(){
   $("cnt").textContent = faces.length ? `(${faces.length})` : "";
+  const hasUnassigned = IMG && faces.some(f => !f.student);
+  $("btnSfaceAll").classList.toggle("hide", !hasUnassigned);
+
   $("faces").innerHTML = faces.length ? faces.map((f,i) => {
     const st = STUDENTS.find(x => x.id === f.student);
-    const who = f.by === "student" ? "SV tự chọn" : f.by === "teacher" ? "GV gán" : "";
+    const who = f.by === "student" ? "SV chọn" : f.by === "teacher" ? "GV gán" : "";
     const thumb = f.crop_url
       ? `<img src="${esc(f.crop_url)}" alt="" title="Bấm để phóng to khuôn mặt này trên ảnh" onclick="zoomToFace(${i})">`
       : `<div class="noimg">đang lưu…</div>`;
+    const sugs = SFACE_SUG[f.fid];
+    const sugHtml = !st && Array.isArray(sugs)
+      ? `<div class="sface-box">
+           <div class="sface-top"><span>✨ Gợi ý AI:</span><button type="button" class="mbtn" style="padding:0 4px" onclick="dismissSface('${esc(f.fid)}')">✕</button></div>
+           ${sugs.length ? sugs.map(m => `<button type="button" class="sface-item" onclick="pickSface(${i},'${esc(m.student_id)}')" title="${esc(m.student_id)} · ${esc(m.name)}">
+             <span><b>${esc(m.student_id)}</b> · ${esc(m.name)}</span>
+             <span class="pill ${m.strong ? "ok" : "warn"}">${m.confidence_pct}%</span>
+           </button>`).join("") : `<div class="tag">Không có gợi ý khớp</div>`}
+         </div>`
+      : "";
     return `<div class="face ${st?"done":""} ${pickId===i?"hl":""}" id="face${i}">
       ${thumb}
       <div>
-        <div class="tag">Mặt #${i+1} · ${f.manual ? "khung thêm tay" : "độ tin cậy " + Math.round(f.score*100) + "%"}</div>
         ${st
-          ? `<div class="ok">${esc(st.id)} · ${esc(st.name)}</div>
-             <div class="tag">${who}</div>
-             <div class="row"><button class="g sm" onclick="clearFace(${i})">Bỏ chọn</button>
-               <button class="d sm" title="Xoá khung này" onclick="deleteFace(${i})">🗑 Xoá khung</button></div>`
-          : `<div class="row"><input id="in${i}" placeholder="Gõ MSSV hoặc tên..." autocomplete="off"
+          ? `<div class="face-hd">
+               <span class="tag">#${i+1} · ${who}</span>
+               <span class="face-acts">
+                 <button type="button" class="mbtn" onclick="clearFace(${i})">Bỏ</button>
+                 <button type="button" class="mbtn del" title="Xoá khung" onclick="deleteFace(${i})">🗑</button>
+               </span>
+             </div>
+             <div class="ok" style="margin-top:4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(st.id)} · ${esc(st.name)}">${esc(st.id)} · ${esc(st.name)}</div>`
+          : `<div class="face-hd">
+               <span class="tag">#${i+1} · ${f.manual ? "thêm tay" : Math.round(f.score*100) + "%"}</span>
+               <span class="face-acts">
+                 <button type="button" class="mbtn ai" title="Gợi ý Top 3 bằng AI SFace" onclick="suggestOneSface(${i})">✨ Gợi ý</button>
+                 <button type="button" class="mbtn del" title="Xoá khung này" onclick="deleteFace(${i})">🗑</button>
+               </span>
+             </div>
+             <div class="row"><input id="in${i}" placeholder="Gõ MSSV hoặc tên..." autocomplete="off"
                oninput="suggest(${i},this.value)" onfocus="suggest(${i},this.value)"
-               onblur="setTimeout(()=>hideSug(${i}),150)">
-               <button class="d sm" title="Xoá khung này (nhận diện sai)" onclick="deleteFace(${i})">🗑</button></div>
-             <div class="sug hide" id="sug${i}"></div>`}
+               onblur="setTimeout(()=>hideSug(${i}),150)"></div>
+             <div class="sug hide" id="sug${i}"></div>${sugHtml}`}
       </div></div>`;
-  }).join("") : `<div class="tag">Chưa có ảnh. Thả ảnh vào để bắt đầu.</div>`;
+  }).join("") : `<div class="tag">Chưa có ảnh. Bấm thẻ ngày màu xanh ở trên hoặc thả ảnh mới vào để bắt đầu.</div>`;
 
   const ok = faces.filter(f => f.student).length;
   const self = faces.filter(f => f.by === "student").length;
@@ -854,9 +1187,42 @@ function renderSide(){
   $("sOk").textContent = ok;
   $("sAbs").textContent = Math.max(0, total - ok);
   $("sRate").textContent = (total ? Math.round(ok/total*100) : 0) + "%";
-  $("selfCnt").textContent = IMG ? `Sinh viên tự chọn: ${self} · GV gán: ${ok - self}` : "";
+  $("selfCnt").textContent = IMG ? `SV tự chọn: ${self} · GV gán: ${ok - self}` : "";
   $("openChk").disabled = !IMG;
   $("save").disabled = ok === 0;
+}
+
+function dismissSface(fid){
+  delete SFACE_SUG[fid];
+  renderSide();
+}
+
+async function suggestOneSface(i){
+  const f = faces[i]; if(!IMG || !f) return;
+  try{
+    const res = await api("POST", "/api/sface/suggest", {date: IMG.date, fid: f.fid});
+    if(!res.ready){ alert(res.message || "Chưa đủ dữ liệu (>= 2 buổi) để gợi ý"); return; }
+    SFACE_SUG[f.fid] = res.suggestions || [];
+    renderSide();
+  }catch(e){ alert("Lỗi gợi ý SFace: " + e.message); }
+}
+
+async function suggestAllSface(){
+  if(!IMG) return;
+  const btn = $("btnSfaceAll");
+  btn.disabled = true; btn.textContent = "⏳ Đang quét...";
+  try{
+    const res = await api("POST", "/api/sface/suggest-all", {date: IMG.date});
+    if(!res.ready){ alert(res.message || "Cần ít nhất 2 buổi điểm danh đã lưu để kích hoạt gợi ý AI SFace."); return; }
+    Object.assign(SFACE_SUG, res.by_fid || {});
+    renderSide();
+  }catch(e){ alert("Lỗi gợi ý SFace: " + e.message); }
+  finally{ btn.disabled = false; btn.textContent = "✨ Gợi ý AI"; }
+}
+
+function pickSface(i, sid){
+  const idx = STUDENTS.findIndex(s => s.id === sid);
+  if(idx >= 0) pick(i, idx);
 }
 
 function render(){
@@ -905,6 +1271,7 @@ async function save(){
   try{
     const j = await api("POST", "/api/save", {date});
     $("msg").textContent = `✔ Đã lưu ${j.present_count} sinh viên có mặt`;
+    loadRollDates();
   }catch(err){ $("msg").textContent = "Lỗi: " + err.message; }
 }
 
@@ -917,7 +1284,7 @@ function tab(n){
   });
   $("side").classList.toggle("hide", n !== 1);
   document.querySelector(".app").style.gridTemplateColumns =
-    (n !== 1 && innerWidth > 860) ? "170px 1fr" : "";
+    (n !== 1 && innerWidth > 860) ? "195px 1fr" : "";
   if(n === 1 && IMG && V){ V.fitted ? fitView() : applyView(); }
   if(n === 2) loadDashboard();
   if(n === 3) loadSessions();
@@ -925,6 +1292,13 @@ function tab(n){
 }
 
 /* ---------- Dashboard ---------- */
+function stuMetrics(s){
+  const unexc = s.unexcused ?? Math.max(0, s.total - s.count - s.excused);
+  const absPct = s.absent_pct ?? (s.total ? Math.round((unexc + 0.5 * s.excused) / s.total * 100) : 0);
+  const ban = s.ban_status || (absPct > 20 ? "banned" : absPct > 15 ? "warning" : "ok");
+  return {unexc, absPct, ban};
+}
+
 async function loadDashboard(){
   DASH = await jget("/api/dashboard");
   $("dStudents").textContent = DASH.total_students;
@@ -934,30 +1308,37 @@ async function loadDashboard(){
   $("dAbsentAll").textContent = DASH.total_absent_all;
   $("dAvg").textContent = DASH.avg_present_per_session;
   $("dToday").textContent = DASH.today_present ?? "—";
+  const bannedCnt = (DASH.per_student || []).filter(s => stuMetrics(s).ban === "banned").length;
+  $("dBannedCnt").textContent = bannedCnt;
   renderDashboard();
 }
 function renderDashboard(){
   if(!DASH) return;
-  const q = norm($("dSearch").value.trim()), sort = $("dSort").value;
-  let rows = DASH.per_student.filter(s => !q || norm(s.id+" "+s.name).includes(q));
+  const q = norm($("dSearch").value.trim());
+  const sort = $("dSort").value;
+  const stFilter = $("dStatusFilter") ? $("dStatusFilter").value : "all";
+  let rows = DASH.per_student.map(s => ({...s, _m: stuMetrics(s)})).filter(s => {
+    if(q && !norm(s.id+" "+s.name).includes(q)) return false;
+    if(stFilter !== "all" && s._m.ban !== stFilter) return false;
+    return true;
+  });
   rows.sort((a,b) =>
-    sort === "pct_asc" ? a.pct - b.pct :
-    sort === "pct_desc" ? b.pct - a.pct :
+    sort === "abs_desc" ? (b._m.absPct - a._m.absPct || a.id.localeCompare(b.id)) :
+    sort === "abs_asc" ? (a._m.absPct - b._m.absPct || a.id.localeCompare(b.id)) :
     sort === "name" ? a.name.localeCompare(b.name, "vi") :
     a.id.localeCompare(b.id));
   $("dTbody").innerHTML = rows.map(s => {
-    const cls = s.pct === 0 ? "zero" : s.pct < 50 ? "low" : "";
+    const {unexc, absPct, ban} = s._m;
+    const barCls = ban === "banned" ? "zero" : ban === "warning" ? "low" : "";
+    const barW = s.total === 0 ? 0 : Math.min(100, Math.max(4, absPct));
+    const pillCls = ban === "banned" ? "bad" : ban === "warning" ? "warn" : "ok";
+    const pillTxt = s.total === 0 ? "Chưa học" : ban === "banned" ? "Cấm thi (>20%)" : ban === "warning" ? "Cảnh báo (15–20%)" : "Đủ ĐK";
     return `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${s.count}/${s.total}</td>
-      <td>${s.excused ? `<span class="warnc">${s.excused}</span>` : "0"}</td>
-      <td><div class="bar"><i class="${cls}" style="width:${s.pct}%"></i></div><span class="tag">${s.pct}%</span></td>
-      <td><button class="pill click ${s.pct >= 80 ? "ok" : "bad"}" title="Bấm để xem các buổi vắng và đánh dấu có phép" onclick="openStudent('${esc(s.id)}')">${s.pct >= 80 ? "Tốt" : "Cần chú ý"}</button></td>
+      <td>${s.excused ? `<span class="warnc">${s.excused} phép</span>` : "0 phép"} · ${unexc ? `<span class="bad">${unexc} KP</span>` : "0 KP"}</td>
+      <td><div class="bar"><i class="${barCls}" style="width:${barW}%"></i></div><span class="tag">${absPct}% vắng</span></td>
+      <td><button class="pill click ${pillCls}" title="Bấm để xem các buổi vắng và đánh dấu có phép" onclick="openStudent('${esc(s.id)}')">${pillTxt}</button></td>
       <td><button class="g sm" onclick="openStudent('${esc(s.id)}')">Xem</button></td></tr>`;
-  }).join("") || `<tr><td colspan="7" class="tag">Không có dữ liệu</td></tr>`;
-
-  $("dSessTbody").innerHTML = [...DASH.sessions_summary].reverse().map(s =>
-    `<tr><td>${fmtDate(s.date)}</td><td class="ok">${s.present}</td><td class="bad">${s.absent}</td><td class="warnc">${s.excused}</td><td>${s.pct}%</td>
-     <td><button class="g sm" onclick="openDetail('${esc(s.date)}', true)">Xem</button></td></tr>`
-  ).join("") || `<tr><td colspan="6" class="tag">Chưa có buổi nào</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="tag">Không có sinh viên khớp bộ lọc</td></tr>`;
 }
 
 /* ---------- Modal / ảnh phóng to ---------- */
@@ -1051,30 +1432,44 @@ async function delSession(date){
   await api("DELETE", "/api/sessions/" + encodeURIComponent(date));
   $("detailCard").classList.add("hide");
   loadSessions();
+  loadRollDates();
 }
 
-/* ---------- Tab Trợ lý AI (RAG + XLNNTN) ---------- */
-let chatHistory = [], ragInited = false;
+/* ---------- Tab Trợ lý AI (Local XLNNTN + Gemini Học sâu) ---------- */
+let chatHistory = [], ragInited = false, chatMode = "local";
 
 function renderMd(raw){
-  const safe = esc(raw || "");
+  let cleaned = String(raw || "")
+    .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
+    .replace(/\$([^$\n]+)\$/g, "$1")
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\mathbf\{([^}]*)\}/g, "**$1**")
+    .replace(/\\%/g, "%");
+  const safe = esc(cleaned);
   const lines = safe.split("\n");
-  let out = [], inList = false;
+  let out = [], listTag = null;
+  const closeList = () => { if(listTag){ out.push(`</${listTag}>`); listTag = null; } };
   for(const ln of lines){
     const fmt = ln
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
       .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\*(.+?)\*/g, "<i>$1</i>");
-    if(/^\s*-\s+/.test(ln)){
-      if(!inList){ out.push("<ul>"); inList = true; }
-      out.push("<li>" + fmt.replace(/^\s*-\s+/, "") + "</li>");
+      .replace(/\*([^*]+)\*/g, "<i>$1</i>");
+    if(/^\s*#{1,4}\s+/.test(ln)){
+      closeList();
+      out.push(`<div style="font-weight:700;font-size:14px;margin:8px 0 3px;color:var(--pri)">${fmt.replace(/^\s*#{1,4}\s+/, "")}</div>`);
+    } else if(/^\s*[-*]\s+/.test(ln)){
+      if(listTag !== "ul"){ closeList(); out.push("<ul style='margin:5px 0;padding-left:20px'>"); listTag = "ul"; }
+      out.push("<li>" + fmt.replace(/^\s*[-*]\s+/, "") + "</li>");
+    } else if(/^\s*\d+\.\s+/.test(ln)){
+      if(listTag !== "ol"){ closeList(); out.push("<ol style='margin:5px 0;padding-left:20px'>"); listTag = "ol"; }
+      out.push("<li>" + fmt.replace(/^\s*\d+\.\s+/, "") + "</li>");
     } else {
-      if(inList){ out.push("</ul>"); inList = false; }
+      closeList();
       if(ln.trim() === "---") out.push("<hr style='border:0;border-top:1px solid var(--bd);margin:8px 0'>");
-      else out.push(fmt ? `<div>${fmt}</div>` : "<div style='height:6px'></div>");
+      else out.push(fmt ? `<div style="margin:2px 0">${fmt}</div>` : "<div style='height:5px'></div>");
     }
   }
-  if(inList) out.push("</ul>");
+  closeList();
   return out.join("");
 }
 
@@ -1088,153 +1483,127 @@ function appendChatMsg(role, content, extra){
     if(extra.fallback_note){
       html += `<div class="tag warnc" style="margin-top:6px">⚠️ ${esc(extra.fallback_note)}</div>`;
     }
-    const nlp = extra.nlp || {};
-    const stuTags = (nlp.entities_students || []).map(s => s.id).join(", ");
-    const dtTags = (nlp.entities_dates || []).map(fmtDate).join(", ");
-    html += `<div class="rag-meta">
-      <span class="pill ok">Intent: ${esc(nlp.intent || "rag")}</span>
-      ${stuTags ? `<span class="pill warn">SV: ${esc(stuTags)}</span>` : ""}
-      ${dtTags ? `<span class="pill warn">Ngày: ${esc(dtTags)}</span>` : ""}
-      <span>Engine: <b>${esc(extra.generator || "local")}</b></span>
-    </div>`;
-    if(extra.sources && extra.sources.length){
-      const items = extra.sources.map((s, idx) =>
-        `<div class="src-item">
-          <b>#${idx+1} · ${esc(s.title)}</b>
-          <span class="tag"> — Hybrid: <b>${s.score}</b> (BM25: ${s.bm25} · TF-IDF: ${s.tfidf})</span>
-          <pre>${esc(s.snippet)}</pre>
-        </div>`
+    if(extra.extracted && extra.extracted.length){
+      const extRows = extra.extracted.map(x =>
+        `<div class="ext-row"><span><b>${esc(x.type)} · ${esc(x.label)}</b></span><span>${esc(x.detail)}</span></div>`
       ).join("");
-      html += `<details class="rag-src"><summary>🔍 Xem ${extra.sources.length} đoạn ngữ cảnh RAG truy xuất được</summary>${items}</details>`;
+      html += `<details class="rag-src" open><summary>📎 Trích xuất dữ liệu đối chiếu (${extra.extracted.length})</summary><div class="ext-box">${extRows}</div></details>`;
     }
+    const modeTag = (extra.generator || "").startsWith("gemini") ? "🧠 Gemini" : "⚡ Local XLNNTN";
+    html += `<div class="rag-meta"><span>Chế độ: <b>${modeTag}</b></span></div>`;
   }
   div.innerHTML = html;
   log.appendChild(div);
   log.scrollTop = log.scrollHeight;
 }
 
-function resetWelcomeChat(){
-  $("chatLog").innerHTML = "";
-  appendChatMsg("bot",
-    "Xin chào giảng viên! Tôi là **Trợ lý AI Điểm danh (Hybrid RAG + XLNNTN)**.\n" +
-    "- Tự động truy xuất dữ liệu điểm danh trực tiếp từ SQLite kết hợp kho tri thức lớp học.\n" +
-    "- Hiểu câu hỏi tiếng Việt **có dấu hoặc không dấu**, nhận diện tên sinh viên, MSSV và ngày tháng tự nhiên.\n" +
-    "- Bấm các gợi ý phía trên hoặc đặt câu hỏi bất kỳ để bắt đầu!"
-  );
+function clearChat(){
+  chatHistory = [];
+  $("chatLog").innerHTML = `<div class="tag" style="text-align:center;margin:auto">Chọn câu hỏi gợi ý phía trên hoặc nhập câu hỏi bên dưới để bắt đầu.</div>`;
+}
+function askChip(q){ $("chatInput").value = q; sendChat(); }
+
+function setChatMode(m){
+  chatMode = m;
+  $("modeLocalBtn").classList.toggle("on", m === "local");
+  $("modeGeminiBtn").classList.toggle("on", m === "gemini");
 }
 
-function clearChat(){ chatHistory = []; resetWelcomeChat(); }
-function askChip(q){ $("chatInput").value = q; sendChat(); }
+async function refreshGeminiKeyState(){
+  try{
+    const c = await jget("/api/rag/config");
+    const has = c.has_saved_key || c.has_env_key;
+    $("geminiKeyState").textContent = has ? "✓" : "";
+    $("geminiKeyState").className = has ? "ok" : "tag";
+  }catch(e){}
+}
+
+async function configGeminiKey(){
+  const key = prompt("Nhập Google Gemini API Key (sẽ tự lưu lại cho các lần sau; để trống và bấm OK nếu muốn giữ nguyên):");
+  if(key === null || !key.trim()) return;
+  try{
+    await api("POST", "/api/rag/gemini-key", {api_key: key.trim()});
+    await refreshGeminiKeyState();
+    setChatMode("gemini");
+    alert("✔ Đã lưu Gemini API Key! Bạn có thể hỏi ngay ở chế độ Học sâu (Gemini).");
+  }catch(e){ alert("Lỗi: " + e.message); }
+}
 
 async function sendChat(){
   const inp = $("chatInput"), btn = $("chatSendBtn");
   const q = inp.value.trim();
   if(!q || btn.disabled) return;
+  if(chatHistory.length === 0 && $("chatLog").querySelector(".tag")) $("chatLog").innerHTML = "";
   inp.value = "";
   appendChatMsg("user", q);
-  btn.disabled = true; btn.textContent = "Đang suy luận...";
+  btn.disabled = true; btn.textContent = "Đang xử lý...";
   try{
-    const res = await api("POST", "/api/rag/ask", {question: q, history: chatHistory});
+    const res = await api("POST", "/api/rag/ask", {question: q, history: chatHistory, mode: chatMode});
     appendChatMsg("bot", res.answer, res);
     chatHistory.push({role:"user", content:q}, {role:"assistant", content:res.answer});
     if(chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
   }catch(e){
-    appendChatMsg("bot", "❌ **Lỗi truy vấn RAG:** " + e.message);
+    appendChatMsg("bot", "❌ **Lỗi truy vấn:** " + e.message);
   }finally{
     btn.disabled = false; btn.textContent = "Gửi ↵";
     inp.focus();
   }
 }
 
-async function loadRagStats(){
-  try{
-    const s = await jget("/api/rag/stats");
-    $("ragStatBar").textContent =
-      `Chỉ mục: ${s.total_chunks} đoạn tri thức · Từ vựng XLNNTN: ${s.vocab_size} đặc trưng · Bộ truy xuất: ${s.retriever} · Generator: ${s.provider.toUpperCase()}`;
-  }catch(e){}
-}
-
-async function loadKbDocs(){
-  try{
-    const j = await jget("/api/rag/docs");
-    const customHtml = j.custom.map(d =>
-      `<div class="kb-item">
-        <div class="kb-head"><b>📄 ${esc(d.title)}</b>
-          <button class="d sm" onclick="delKbDoc(${d.id})">Xoá</button></div>
-        <div class="tag" style="margin-top:4px;white-space:pre-wrap">${esc(d.content.slice(0, 180))}${d.content.length > 180 ? "…" : ""}</div>
-      </div>`
-    ).join("");
-    const builtinHtml = j.builtin.map(d =>
-      `<div class="kb-item" style="opacity:.8">
-        <div class="kb-head"><b>🔒 ${esc(d.title)}</b><span class="tag">Mặc định</span></div>
-      </div>`
-    ).join("");
-    $("kbList").innerHTML = customHtml + builtinHtml;
-  }catch(e){}
-}
-
-async function addKbDoc(){
-  const title = $("kbTitle").value.trim(), content = $("kbContent").value.trim();
-  if(title.length < 2 || content.length < 5){
-    $("kbMsg").textContent = "Nhập tiêu đề và nội dung tối thiểu 5 ký tự"; return;
-  }
-  try{
-    await api("POST", "/api/rag/docs", {title, content});
-    $("kbTitle").value = ""; $("kbContent").value = "";
-    $("kbMsg").textContent = "✔ Đã lập chỉ mục vào RAG";
-    await Promise.all([loadKbDocs(), loadRagStats()]);
-  }catch(e){ $("kbMsg").textContent = "Lỗi: " + e.message; }
-}
-
-async function delKbDoc(id){
-  if(!confirm("Xoá tài liệu này khỏi kho tri thức RAG?")) return;
-  try{
-    await api("DELETE", "/api/rag/docs/" + id);
-    await Promise.all([loadKbDocs(), loadRagStats()]);
-  }catch(e){ alert("Lỗi: " + e.message); }
-}
-
-function toggleCfgFields(){
-  const p = $("cfgProvider").value;
-  $("cfgExtra").classList.toggle("hide", p === "local");
-  $("cfgUrlWrap").classList.toggle("hide", p !== "openai" && p !== "ollama");
-  $("cfgKeyWrap").classList.toggle("hide", p === "ollama" || p === "local");
-}
-
-async function loadRagConfig(){
-  try{
-    const c = await jget("/api/rag/config");
-    $("cfgProvider").value = c.provider || "local";
-    $("cfgModel").value = c.model || "";
-    $("cfgBaseUrl").value = c.base_url || "";
-    $("cfgKeyBadge").textContent = c.has_saved_key ? "(đã lưu key)" : c.has_env_key ? "(dùng biến môi trường)" : "(chưa có key)";
-    toggleCfgFields();
-  }catch(e){}
-}
-
-async function saveRagConfig(){
-  const provider = $("cfgProvider").value;
-  const model = $("cfgModel").value.trim();
-  const base_url = $("cfgBaseUrl").value.trim();
-  const keyVal = $("cfgApiKey").value.trim();
-  const body = {provider, model, base_url, api_key: keyVal ? keyVal : null};
-  try{
-    await api("PUT", "/api/rag/config", body);
-    $("cfgApiKey").value = "";
-    $("cfgMsg").textContent = "✔ Đã lưu cấu hình";
-    await Promise.all([loadRagConfig(), loadRagStats()]);
-  }catch(e){ $("cfgMsg").textContent = "Lỗi: " + e.message; }
-}
-
 function initRagTab(){
-  if(!ragInited){ ragInited = true; resetWelcomeChat(); loadRagConfig(); }
-  loadRagStats();
-  loadKbDocs();
+  if(!ragInited){ ragInited = true; clearChat(); refreshGeminiKeyState(); }
+}
+
+function showLiveToast(msg){
+  let el = document.getElementById("tgLiveToast");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "tgLiveToast";
+    el.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:9999;background:#0f172a;color:#fff;padding:12px 16px;border-radius:12px;font-size:13.5px;font-weight:600;box-shadow:0 12px 30px rgba(15,23,42,.28);border-left:4px solid #22c55e;transition:opacity .25s";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = "1";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = "0"; }, 4500);
+}
+
+let lastTgEventTs = null;
+async function pollTelegramLive(){
+  if(document.hidden) return;
+  try{
+    const r = await fetch("/api/teacher/tg-latest");
+    if(!r.ok) return;
+    const ev = await r.json();
+    const ts = Number(ev.ts || 0);
+    if(lastTgEventTs === null){
+      lastTgEventTs = ts;
+      return;
+    }
+    if(ts > lastTgEventTs){
+      lastTgEventTs = ts;
+      if(typeof tab === "function") tab(1);
+      if(ev.class_id && Number(ev.class_id) !== CURRENT_CLASS_ID){
+        CURRENT_CLASS_ID = Number(ev.class_id);
+        localStorage.setItem("selected_class_id", String(CURRENT_CLASS_ID));
+        renderClassSelect();
+        await loadStudents();
+      }
+      if(ev.date){
+        $("dateIn").value = ev.date;
+        await Promise.all([loadRollDates(), loadRoll(ev.date)]);
+      }
+      const act = ev.action === "save" ? "Đã chốt buổi từ Telegram" : `Đã nhận ảnh từ Telegram (${ev.faces || 0} khuôn mặt)`;
+      showLiveToast(`📲 ${act}: ${ev.class_code || ""} · ${isoToVN(ev.date || "")}`);
+    }
+  }catch(e){}
 }
 
 setMode("pan");
 jget("/api/auth/me").then(m => { $("who").textContent = "Giáo viên: " + m.name; }).catch(() => {});
-loadStudents().then(() => loadRoll($("dateIn").value));
+loadClasses().then(() => Promise.all([loadStudents(), loadRollDates()])).then(() => loadRoll($("dateIn").value));
+setInterval(pollTelegramLive, 2500);
+pollTelegramLive();
 </script>
 </body>
 </html>

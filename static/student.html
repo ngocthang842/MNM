@@ -54,13 +54,37 @@ button.sm{padding:4px 8px;font-size:12px}
 .ai-m ul{margin:4px 0;padding-left:18px}
 .ai-in{padding:8px;border-top:1px solid var(--bd);display:flex;gap:6px}
 .ai-in input{flex:1;padding:8px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
-@media (max-width:860px){.layout{grid-template-columns:1fr}aside{border-left:0;max-height:none}}
+.stu-dash{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.sd-tile{background:var(--bg);border-radius:8px;padding:9px 10px}
+.sd-tile b{display:block;font-size:19px}
+.sd-tile span{font-size:11.5px;color:var(--mut)}
+.sd-tile.ok{background:var(--okbg)}.sd-tile.ok b{color:var(--ok)}
+.sd-tile.bad{background:#fde8e8}.sd-tile.bad b{color:var(--bad)}
+.sd-tile.warn{background:#fff4dd}.sd-tile.warn b{color:var(--warn)}
+.meter-wrap{margin-top:10px;padding:9px 10px;background:var(--bg);border-radius:8px}
+.meter-bar{position:relative;height:10px;background:var(--bd);border-radius:6px;overflow:visible;margin:8px 0 4px}
+.meter-fill{height:100%;border-radius:6px;background:var(--ok);transition:width .3s}
+.meter-fill.warn{background:#d97706}.meter-fill.bad{background:var(--bad)}
+.meter-mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--tx);opacity:.65}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:#fff4dd;color:#b45309}.pill.bad{background:#fde8e8;color:var(--bad)}
+@media (prefers-color-scheme:dark){.sd-tile.bad,.pill.bad{background:#3a1f1f}.sd-tile.warn,.pill.warn{background:#3a3320;color:#fbbf24}}
+.sface-sug{margin-top:8px;padding:8px;background:var(--bg);border:1px solid var(--bd);border-radius:8px}
+.sface-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);margin-top:5px;cursor:pointer;width:100%;text-align:left;color:var(--tx)}
+.sface-row:hover{border-color:var(--pri);background:var(--okbg)}
+.my-cand{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);margin-top:6px}
+.my-cand img{width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer}
+.ext-box{margin-top:6px;padding:6px 8px;background:var(--card);border:1px solid var(--bd);border-radius:6px;font-size:11.5px}
+.ext-row{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px dashed var(--bd)}
+.ext-row:last-child{border-bottom:0}
+@media (max-width:860px){.layout{grid-template-columns:1fr}aside{border-left:0;max-height:none}.stu-dash{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <div class="top">
   <b>📷 Điểm danh</b>
   <span class="tag" id="who"></span>
+  <select id="stuClassPick" class="hide" onchange="onStuClassChange(this.value)" style="padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-size:12.5px"></select>
   <span class="grow"></span>
   <button class="g sm" onclick="toggleAi()">🤖 Trợ lý AI</button>
   <button class="g sm" onclick="changePw()">🔑 Đổi mật khẩu</button>
@@ -68,6 +92,36 @@ button.sm{padding:4px 8px;font-size:12px}
 </div>
 <div class="layout">
 <main>
+  <div class="card" id="stuDashCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2 style="margin:0">📊 Chuyên cần của bạn <span class="tag" id="sdClassTag"></span></h2>
+      <span class="pill ok" id="sdStatusPill">Đủ ĐK dự thi</span>
+    </div>
+    <div class="stu-dash">
+      <div class="sd-tile"><b id="sdTotal">0</b><span>Buổi đã điểm danh</span></div>
+      <div class="sd-tile ok"><b id="sdPresent">0</b><span>Buổi có mặt</span></div>
+      <div class="sd-tile warn"><b id="sdAbsent">0</b><span id="sdAbsentSub">Vắng (0 phép · 0 KP)</span></div>
+      <div class="sd-tile" id="sdPctTile"><b id="sdPct">0%</b><span>Tỉ lệ vắng (ngưỡng 20%)</span></div>
+    </div>
+    <div class="meter-wrap">
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span>Mức vắng so với ngưỡng <b>20% cấm thi</b></span>
+        <span class="tag" id="sdRemain"></span>
+      </div>
+      <div class="meter-bar">
+        <div class="meter-fill" id="sdFill" style="width:0%"></div>
+        <div class="meter-mark" style="left:50%" title="15% (Cảnh báo)"></div>
+        <div class="meter-mark" style="left:66.7%" title="20% (Cấm thi)"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut)">
+        <span>0%</span><span>15% (Cảnh báo)</span><span>20% (Cấm thi)</span><span>30%+</span>
+      </div>
+    </div>
+    <details style="margin-top:8px;font-size:12px">
+      <summary style="cursor:pointer;color:var(--pri);font-weight:600">Xem lịch sử từng buổi</summary>
+      <div id="sdHist" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"></div>
+    </details>
+  </div>
   <div class="card">
     <h2>Ảnh điểm danh <span class="tag" id="dateTag"></span></h2>
     <div class="dateRow"><span class="tag">Chọn buổi:</span>
@@ -99,9 +153,10 @@ button.sm{padding:4px 8px;font-size:12px}
     <button class="g sm" onclick="toggleAi()">✕</button>
   </div>
   <div class="ai-chips">
-    <button class="ai-chip" onclick="askStuChip('Tỉ lệ chuyên cần của tôi hiện là bao nhiêu?')">📊 Chuyên cần của tôi</button>
-    <button class="ai-chip" onclick="askStuChip('Hôm nay tôi điểm danh chưa?')">📅 Hôm nay</button>
-    <button class="ai-chip" onclick="askStuChip('Cách tính điểm vắng có phép như thế nào?')">📘 Quy định</button>
+    <button class="ai-chip" onclick="askStuChip('Tôi đã điểm danh bao nhiêu buổi và tỉ lệ vắng bao nhiêu?')">📊 Chuyên cần của tôi</button>
+    <button class="ai-chip" onclick="askStuChip('Tôi có bị cấm thi (quá 20%) chưa? Còn được nghỉ mấy buổi?')">🚨 Có bị cấm thi?</button>
+    <button class="ai-chip" onclick="askStuChip('Buổi mới nhất tôi điểm danh chưa?')">📅 Buổi mới nhất</button>
+    <button class="ai-chip" onclick="askStuChip('Cách tính tỉ lệ vắng và ngưỡng 20% như thế nào?')">📘 Quy chế 20%</button>
   </div>
   <div class="ai-log" id="aiLog"></div>
   <div class="ai-in">
@@ -115,9 +170,16 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let ME = null, R = null, selFid = null, V = null, lastSig = "", flash = null, PIN = null, datesSig = "";
+let STU_CLASS_ID = parseInt(localStorage.getItem("stu_selected_class_id") || "0", 10) || null;
+
+function withStuClass(url){
+  if(!STU_CLASS_ID || !url.startsWith("/api/") || url.startsWith("/api/auth/")) return url;
+  if(/[?&]class_id=/.test(url)) return url;
+  return url + (url.includes("?") ? "&" : "?") + "class_id=" + encodeURIComponent(STU_CLASS_ID);
+}
 
 async function api(method, url, body){
-  const r = await fetch(url, {method, headers:{"Content-Type":"application/json"},
+  const r = await fetch(withStuClass(url), {method, headers:{"Content-Type":"application/json"},
     body: body === undefined ? undefined : JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
   if(r.status === 401){ location.href = "/"; throw new Error("Hết phiên đăng nhập"); }
@@ -136,11 +198,38 @@ const sigOf = r => r ? JSON.stringify([r.image_id, r.is_open, r.faces.map(f => [
 
 const fmtD = d => d.split("-").reverse().join("/");
 async function load(){
-  const [j, d] = await Promise.all([
+  const [j, d, dash] = await Promise.all([
     api("GET", "/api/student/roll" + (PIN ? "?date=" + encodeURIComponent(PIN) : "")),
-    api("GET", "/api/student/roll-dates")]);
+    api("GET", "/api/student/roll-dates"),
+    api("GET", "/api/student/dashboard").catch(() => null)]);
   setDates(d.dates);
+  if(dash) renderStuDash(dash);
   setRoll(j.roll);
+}
+
+function renderStuDash(d){
+  $("sdClassTag").textContent = `(${d.class_code})`;
+  $("sdTotal").textContent = d.total_sessions;
+  $("sdPresent").textContent = d.present;
+  $("sdAbsent").textContent = d.absent_total;
+  $("sdAbsentSub").textContent = `Vắng (${d.excused} phép · ${d.unexcused} KP)`;
+  $("sdPct").textContent = d.absent_pct + "%";
+  const pctTile = $("sdPctTile");
+  const pill = $("sdStatusPill");
+  const fill = $("sdFill");
+  pctTile.className = "sd-tile " + (d.ban_status === "banned" ? "bad" : d.ban_status === "warning" ? "warn" : "ok");
+  pill.className = "pill " + (d.ban_status === "banned" ? "bad" : d.ban_status === "warning" ? "warn" : "ok");
+  pill.textContent = d.ban_status === "banned" ? "🔴 Bị cấm thi (>20%)" : d.ban_status === "warning" ? "🟡 Cảnh báo (15–20%)" : "🟢 Đủ ĐK dự thi";
+  fill.className = "meter-fill " + (d.ban_status === "banned" ? "bad" : d.ban_status === "warning" ? "warn" : "");
+  fill.style.width = Math.min(100, (d.absent_pct / 30) * 100) + "%";
+  $("sdRemain").textContent = d.ban_status === "banned"
+    ? "Đã vượt ngưỡng 20% quy định"
+    : `Còn được nghỉ tối đa ~${d.remaining_absent} buổi quy đổi`;
+  $("sdHist").innerHTML = (d.history || []).map(h => {
+    const cls = h.status === "present" ? "ok" : h.status === "excused" ? "warn" : "bad";
+    const lbl = h.status === "present" ? "Có mặt" : h.status === "excused" ? "Có phép" : "Vắng KP";
+    return `<span class="pill ${cls}">${fmtD(h.date)} · ${lbl}</span>`;
+  }).join("") || `<span class="tag">Chưa có buổi học nào được lưu.</span>`;
 }
 function setDates(list){
   const sig = JSON.stringify([list, PIN]);
@@ -270,8 +359,12 @@ function renderPanel(){
       (mine >= 0 ? `<div style="margin-top:6px" class="ok">Bạn đã điểm danh: mặt #${mine+1}.</div>` : `<div class="tag" style="margin-top:6px">Bạn chưa chọn mặt nào. Liên hệ giảng viên nếu cần.</div>`);
     else if(selFid){
       const idx = R.faces.findIndex(f => f.fid === selFid);
-      html = `<h2>Xác nhận mặt #${idx+1} là bạn</h2>
-        <div class="tag">Gõ đúng MSSV và họ tên của bạn để xác nhận.${mine >= 0 ? " Bạn đã chọn mặt #"+(mine+1)+"; xác nhận lại sẽ chuyển sang mặt này." : ""}</div>
+      html = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Xác nhận mặt #${idx+1} là bạn</h2>
+          <button class="g sm" id="btnStuSface" onclick="loadStuSface()">✨ Gợi ý thông minh</button>
+        </div>
+        <div class="tag">Gõ đúng MSSV và họ tên, hoặc bấm <b>✨ Gợi ý thông minh</b> (áp dụng khi đã điểm danh ≥ 2 buổi) để chọn nhanh 1 chạm.${mine >= 0 ? " Bạn đã chọn mặt #"+(mine+1)+"; xác nhận lại sẽ chuyển sang mặt này." : ""}</div>
+        <div id="stuSfaceBox"></div>
         <label class="field"><span>MSSV</span><input id="fId" autocomplete="off" inputmode="numeric"></label>
         <label class="field"><span>Họ và tên</span><input id="fName" autocomplete="off" onkeydown="if(event.key==='Enter')confirmClaim()"></label>
         <div style="margin-top:10px"><button class="p" onclick="confirmClaim()">✔ Đây là tôi</button>
@@ -280,7 +373,13 @@ function renderPanel(){
       html = `<div class="ok">✔ Bạn đã điểm danh: mặt #${mine+1}.</div>
         <div class="tag" style="margin:6px 0">Nếu chọn nhầm, bấm mặt đúng của bạn để đổi, hoặc bỏ chọn.</div>
         <button class="g" onclick="unclaim()">Bỏ chọn</button>`;
-    } else html = `<div>👉 Bấm vào <b>khuôn mặt của bạn</b> trên ảnh (hoặc ảnh nhỏ bên phải), rồi nhập MSSV và họ tên để điểm danh.</div>`;
+    } else {
+      html = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>👉 Bấm vào <b>khuôn mặt của bạn</b> trên ảnh (hoặc ảnh nhỏ bên phải) để điểm danh.</div>
+          <button class="p sm" id="btnFindMe" onclick="findMyFaceAI()">✨ Gợi ý thông minh (Tìm mặt tôi)</button>
+        </div>
+        <div id="findMeBox"></div>`;
+    }
   }
   html += `<div id="msg" class="${flash && flash.bad ? "bad" : "ok"}" style="margin-top:8px">${flash ? esc(flash.t) : ""}</div>`;
   p.innerHTML = html;
@@ -300,6 +399,77 @@ function selectFace(fid){
   if(!R.is_open) return;
   flash = null; selFid = fid; render(); zoomToFace(fid);
   const el = $("fId"); if(el) el.focus();
+}
+
+async function findMyFaceAI(){
+  if(!R) return;
+  const btn = $("btnFindMe"), box = $("findMeBox");
+  if(!btn || !box) return;
+  btn.disabled = true; btn.textContent = "⏳ Đang quét ảnh lớp...";
+  try{
+    const res = await api("POST", "/api/student/sface-find-me", {date: R.date});
+    if(!res.ready){
+      box.innerHTML = `<div class="sface-sug tag">${esc(res.message)}</div>`;
+      return;
+    }
+    const cands = res.candidates || [];
+    if(cands.length && cands[0].fid) zoomToFace(cands[0].fid);
+    box.innerHTML = `<div class="sface-sug">
+      <div class="tag">✨ Top ${cands.length} khuôn mặt giống <b>${esc(ME.id)} · ${esc(ME.name)}</b> nhất (học từ ${res.sessions_learned} buổi):</div>
+      ${cands.map(c => `<div class="my-cand">
+        <img src="${esc(c.crop_url)}" alt="" onclick="zoomToFace('${esc(c.fid)}')" title="Bấm để phóng to vị trí trên ảnh lớp">
+        <div>
+          <b>Mặt #${c.face_index}</b> · <span class="pill ${c.strong ? "ok" : "warn"}">Khớp ${c.confidence_pct}%</span>
+          <div class="tag">${esc(c.student_id)} · ${esc(c.name)}</div>
+        </div>
+        <button type="button" class="p sm" onclick="quickClaimMyFace('${esc(c.fid)}')">✔ Chọn &amp; Xác nhận</button>
+      </div>`).join("") || `<div class="tag">Không còn khung mặt trống nào phù hợp.</div>`}
+    </div>`;
+  }catch(e){
+    box.innerHTML = `<div class="sface-sug bad">Lỗi: ${esc(e.message)}</div>`;
+  }finally{
+    if($("btnFindMe")){ $("btnFindMe").disabled = false; $("btnFindMe").textContent = "✨ Gợi ý thông minh (Tìm mặt tôi)"; }
+  }
+}
+
+async function quickClaimMyFace(fid){
+  if(!R || !ME) return;
+  try{
+    await api("POST", "/api/student/claim", {date: R.date, fid, student_id: ME.id, name: ME.name});
+    selFid = null; flash = {t: "✔ Đã điểm danh 1 chạm thành công!"};
+  }catch(e){ flash = {t: "Lỗi: " + e.message, bad: true}; }
+  lastSig = ""; await load();
+}
+
+async function loadStuSface(){
+  if(!R || !selFid) return;
+  const btn = $("btnStuSface"), box = $("stuSfaceBox");
+  btn.disabled = true; btn.textContent = "⏳ Đang nhận dạng...";
+  try{
+    const res = await api("POST", "/api/sface/suggest", {date: R.date, fid: selFid});
+    if(!res.ready){
+      box.innerHTML = `<div class="sface-sug tag">${esc(res.message || "Chưa đủ >= 2 buổi để gợi ý.")}</div>`;
+      return;
+    }
+    const list = res.suggestions || [];
+    box.innerHTML = `<div class="sface-sug">
+      <div class="tag">✨ Top ${list.length} gợi ý từ AI SFace (bấm để điền &amp; xác nhận ngay):</div>
+      ${list.map(m => `<button type="button" class="sface-row" onclick="pickStuSface('${esc(m.student_id)}','${esc(m.name)}')">
+        <span><b>${esc(m.student_id)}</b> · ${esc(m.name)}</span>
+        <span class="pill ok">${m.confidence_pct}%</span>
+      </button>`).join("") || `<div class="tag">Không có gợi ý khớp.</div>`}
+    </div>`;
+  }catch(e){
+    box.innerHTML = `<div class="sface-sug bad">Lỗi: ${esc(e.message)}</div>`;
+  }finally{
+    btn.disabled = false; btn.textContent = "✨ Gợi ý thông minh";
+  }
+}
+
+async function pickStuSface(sid, name){
+  if($("fId")) $("fId").value = sid;
+  if($("fName")) $("fName").value = name;
+  await confirmClaim();
 }
 
 async function confirmClaim(){
@@ -325,10 +495,17 @@ function mdLite(raw){
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\n/g, "<br>");
 }
-function addAiBubble(role, txt){
+function addAiBubble(role, txt, extra){
   const el = document.createElement("div");
   el.className = "ai-m " + (role === "user" ? "u" : "b");
-  el.innerHTML = role === "user" ? esc(txt) : mdLite(txt);
+  let html = role === "user" ? esc(txt) : mdLite(txt);
+  if(extra && extra.extracted && extra.extracted.length){
+    const rows = extra.extracted.map(x =>
+      `<div class="ext-row"><span><b>${esc(x.type)} · ${esc(x.label)}</b></span><span>${esc(x.detail)}</span></div>`
+    ).join("");
+    html += `<details style="margin-top:6px;font-size:11.5px"><summary style="cursor:pointer;color:var(--pri);font-weight:600">📎 Trích xuất dữ liệu (${extra.extracted.length})</summary><div class="ext-box">${rows}</div></details>`;
+  }
+  el.innerHTML = html;
   const lg = $("aiLog"); lg.appendChild(el); lg.scrollTop = lg.scrollHeight;
 }
 function toggleAi(){
@@ -336,7 +513,7 @@ function toggleAi(){
   if(!bx.classList.contains("hide")){
     if(!aiReady){
       aiReady = true;
-      addAiBubble("bot", "Chào **" + (ME ? ME.name : "bạn") + "**! Bạn có thể hỏi về **số buổi có mặt/vắng, tỉ lệ chuyên cần cá nhân** hoặc **quy định môn học**.");
+      addAiBubble("bot", "Chào **" + (ME ? ME.name : "bạn") + "**! Hỏi nhanh về **số buổi đã điểm danh, tỉ lệ vắng 20% cấm thi** hoặc **lịch sử từng ngày** (chế độ Local offline).");
     }
     $("aiInput").focus();
   }
@@ -347,17 +524,33 @@ async function sendStuAi(){
   if(!q || btn.disabled) return;
   inp.value = ""; addAiBubble("user", q); btn.disabled = true;
   try{
-    const j = await api("POST", "/api/rag/ask", {question: q, history: aiHist});
-    addAiBubble("bot", j.answer);
+    const j = await api("POST", "/api/rag/ask", {question: q, history: aiHist, mode: "local"});
+    addAiBubble("bot", j.answer, j);
     aiHist.push({role:"user", content:q}, {role:"assistant", content:j.answer});
     if(aiHist.length > 8) aiHist = aiHist.slice(-8);
   }catch(e){ addAiBubble("bot", "Lỗi: " + e.message); }
   finally{ btn.disabled = false; inp.focus(); }
 }
 
+function onStuClassChange(val){
+  const cid = parseInt(val, 10);
+  if(!cid) return;
+  STU_CLASS_ID = cid;
+  localStorage.setItem("stu_selected_class_id", String(cid));
+  PIN = null; selFid = null; flash = null; lastSig = ""; datesSig = "";
+  load().catch(e => alert("Lỗi: " + e.message));
+}
+
 (async () => {
-  ME = await api("GET", "/api/auth/me");
-  $("who").textContent = `${ME.id} · ${ME.name}`;
+  ME = await api("GET", "/api/auth/me" + (STU_CLASS_ID ? "?class_id=" + STU_CLASS_ID : ""));
+  STU_CLASS_ID = ME.class_id || 1;
+  $("who").textContent = `${ME.id} · ${ME.name} (${ME.class_code})`;
+  if(ME.classes && ME.classes.length > 1){
+    const sel = $("stuClassPick");
+    sel.innerHTML = ME.classes.map(c => `<option value="${c.id}">${esc(c.code)} - ${esc(c.name)}</option>`).join("");
+    sel.value = String(STU_CLASS_ID);
+    sel.classList.remove("hide");
+  }
   await load();
   setInterval(poll, 4000);
 })();

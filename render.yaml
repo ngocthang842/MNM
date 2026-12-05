@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: diemdanh-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DIEMDANH_ADMIN_USER
+        value: admin
+      - key: DIEMDANH_ADMIN_PASSWORD
+        value: admin123
+      - key: DIEMDANH_DATA_DIR
+        value: /app/data

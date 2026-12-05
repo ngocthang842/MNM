@@ -1,0 +1,16 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.git/
+.idea/
+.vscode/
+bin/
+data/*.db*
+data/uploads/
+data/public_url.txt
+*.log
+.env
+.DS_Store
+Thumbs.db

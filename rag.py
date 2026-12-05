@@ -22,11 +22,13 @@ from __future__ import annotations
 import json
 import math
 import os
+import pickle
 import re
 import unicodedata
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -56,6 +58,16 @@ SLANG_MAP = {
     "ntn": "như thế nào",
     "cam": "cấm",
     "rot": "rớt",
+    "ct": "cấm thi",
+    "cp": "có phép",
+    "kp": "không phép",
+    "đk": "điều kiện",
+    "dk": "điều kiện",
+    "hq": "hôm qua",
+    "hqua": "hôm qua",
+    "hn": "hôm nay",
+    "hnay": "hôm nay",
+    "nghi": "nghỉ",
 }
 
 VI_STOPWORDS = {
@@ -158,14 +170,18 @@ def extract_dates(query: str, known_dates: list[str], today: date | None = None)
 
     sorted_dates = sorted(set(known_dates))
     if sorted_dates:
-        if any(k in q_plain for k in (
-            "buoi moi nhat", "buoi gan nhat", "buoi cuoi", "buoi vua roi", "lan gan nhat"
-        )):
+        if re.search(
+            r"(?:buoi|lan|ngay)\s+(?:hoc\s+|diem\s+danh\s+)?(?:moi\s+nhat|gan\s+nhat|gan\s+day\s+nhat|cuoi(?:\s+cung)?|vua\s+roi|vua\s+qua)",
+            q_plain,
+        ):
             _add(sorted_dates[-1])
-        if any(k in q_plain for k in ("buoi dau tien", "buoi dau")):
+        if re.search(r"buoi\s+(?:hoc\s+|diem\s+danh\s+)?dau(?:\s+tien)?", q_plain):
             _add(sorted_dates[0])
-        if "buoi truoc" in q_plain and len(sorted_dates) >= 2:
+        if re.search(r"buoi\s+(?:hoc\s+|diem\s+danh\s+)?(?:truoc(?!\s+do)|ap\s+chot)", q_plain) and len(sorted_dates) >= 2:
             _add(sorted_dates[-2])
+        if re.search(r"(?:cac|may|nhung|3)\s+buoi\s+(?:hoc\s+)?gan\s+(?:day|nhat)", q_plain):
+            for kd in sorted_dates[-3:]:
+                _add(kd)
 
     # Ngày đầy đủ YYYY-MM-DD
     for m in DATE_FULL_YMD.finditer(q_low):
@@ -209,9 +225,10 @@ def extract_students(query: str, students: list[dict], user: dict) -> list[dict]
     tên đệm + tên, hoặc đại từ nhân xưng 'tôi'/'em' nếu người hỏi là sinh viên).
     """
     q_norm = normalize_vi(query)
-    q_low = f" {q_norm.lower()} "
-    q_plain = f" {strip_accents(q_low)} "
-    q_words_plain = strip_accents(q_low).split()
+    q_clean_low = " ".join(WORD_RE.findall(q_norm.lower()))
+    q_low = f" {q_clean_low} "
+    q_words_plain = WORD_RE.findall(strip_accents(q_norm.lower()))
+    q_plain = f" {' '.join(q_words_plain)} "
 
     matched: dict[str, dict] = {}
 
@@ -277,14 +294,102 @@ def extract_students(query: str, students: list[dict], user: dict) -> list[dict]
     return list(matched.values())
 
 
-def classify_intent(query: str, entities_students: list[dict], entities_dates: list[str]) -> str:
-    """Phân loại ý định câu hỏi tiếng Việt."""
+_INTENT_MODEL_PATH = Path(__file__).parent / "models" / "intent_clf.pkl"
+_INTENT_CLF_CACHE: dict[str, Any] | None = None
+_INTENT_CLF_TRIED = False
+
+_CLF_SLANG_NORM = {
+    "k": "khong", "ko": "khong", "hok": "khong", "khum": "khong",
+    "dc": "duoc", "đc": "duoc", "dk": "duoc",
+    "sv": "sinh vien", "hs": "sinh vien",
+    "gv": "giang vien",
+    "kp": "khong phep", "cp": "co phep",
+    "ct": "cam thi", "dd": "diem danh",
+    "mk": "mat khau", "pw": "mat khau",
+    "hp": "hoc phi", "hb": "hoc bong",
+    "bn": "bao nhieu", "hq": "hom qua", "hqua": "hom qua", "hn": "hom nay", "hnay": "hom nay",
+    "e": "em", "r": "roi", "ntn": "nhu the nao",
+}
+
+
+def _load_intent_clf() -> dict[str, Any] | None:
+    global _INTENT_CLF_CACHE, _INTENT_CLF_TRIED
+    if not _INTENT_CLF_TRIED:
+        _INTENT_CLF_TRIED = True
+        if _INTENT_MODEL_PATH.exists():
+            try:
+                with _INTENT_MODEL_PATH.open("rb") as f:
+                    _INTENT_CLF_CACHE = pickle.load(f)
+            except Exception:
+                _INTENT_CLF_CACHE = None
+    return _INTENT_CLF_CACHE
+
+
+def _preprocess_for_clf(query: str, entities_students: list[dict]) -> str:
+    s = query.strip()
+    s = re.sub(r"\b\d{7,12}\b", " __mssv__ ", s)
+    s = re.sub(r"\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b", " __ngay__ ", s)
+    s_plain = strip_accents(s).lower()
+    for st in entities_students:
+        nm_plain = strip_accents(st.get("name", "")).lower().strip()
+        if nm_plain and nm_plain in s_plain:
+            s_plain = s_plain.replace(nm_plain, " __sv__ ")
+    tokens = re.findall(r"[a-z0-9_]+|%", s_plain)
+    out: list[str] = []
+    for t in tokens:
+        if t in _CLF_SLANG_NORM:
+            out.extend(_CLF_SLANG_NORM[t].split())
+        else:
+            out.append(t)
+    return " ".join(out)
+
+
+def _predict_intent_ml(query: str, entities_students: list[dict]) -> tuple[str | None, float]:
+    bundle = _load_intent_clf()
+    if not bundle or "pipeline" not in bundle:
+        return None, 0.0
+    pipe = bundle["pipeline"]
+    text = _preprocess_for_clf(query, entities_students)
+    if not text:
+        return None, 0.0
+    probs = pipe.predict_proba([text])[0]
+    best_idx = int(np.argmax(probs))
+    return str(pipe.classes_[best_idx]), float(probs[best_idx])
+
+
+def _rule_classify_intent(query: str, entities_students: list[dict], entities_dates: list[str]) -> str:
+    """Phân loại ý định câu hỏi tiếng Việt theo bộ luật dự phòng."""
     q_plain = strip_accents(normalize_vi(query).lower())
+
+    if any(k in q_plain for k in (
+        "lich thi", "phong thi", "hoc phi", "hoc bong", "phuc khao", "gpa", "thang diem 4",
+        "diem ren luyen", "hoan thi", "bao luu", "giay xac nhan", "bang diem", "dang ky hoc phan",
+        "thoi tiet", "ke chuyen", "lam bai tap", "diem thi", "qua mon",
+    )) and not any(k in q_plain for k in ("cam thi", "du dieu kien thi", "dieu kien du thi", "diem danh")):
+        return "out_of_scope"
+
+    if any(k in q_plain for k in (
+        "khieu nai", "bao vang oan", "bi danh vang", "bi ghi vang", "nhan nham nguoi",
+        "sua diem danh", "diem danh nham", "co di hoc ma", "nop giay phep",
+    )):
+        return "appeal"
+
+    if any(k in q_plain for k in (
+        "yunet", "sface", "0.36", "do chinh xac", "luu o dau", "bao mat", "goi y ai",
+        "diem danh thu cong", "lop dong", "can gpu", "ma hoa", "he thong hoat dong",
+        "mo hinh ai", "thuat toan", "chong diem danh ho", "2 buoi co anh",
+    )):
+        return "system_tech"
+
+    if any(k in q_plain for k in (
+        "quen mat khau", "doi mat khau", "mat khau mac dinh", "cach diem danh",
+        "chon mat", "chon nham", "nhan sai ten", "khong tim thay mat", "nut goi y",
+    )):
+        return "how_to_use"
 
     rule_keywords = (
         "cach tinh", "cong thuc", "quy dinh", "quy che", "huong dan", "lam sao",
-        "ket noi", "mang lan", "dien thoai", "doi mat khau", "quen mat khau",
-        "diem danh ho", "gian lan", "he thong hoat dong", "yunet", "rag",
+        "ket noi", "mang lan", "dien thoai", "gian lan",
     )
     if any(k in q_plain for k in rule_keywords) and not entities_students and not entities_dates:
         return "knowledge_qa"
@@ -292,28 +397,133 @@ def classify_intent(query: str, entities_students: list[dict], entities_dates: l
     if entities_students and entities_dates:
         return "student_date_check"
 
+    ban_keywords = (
+        "cam thi", "du dieu kien", "dieu kien thi", "20%", "qua 20", "tren 20",
+        "duoc nghi may", "nghi toi da", "nghi them", "nguong 20", "sap cam", "bi cam",
+        "muc canh bao", "15%",
+    )
+    if any(k in q_plain for k in ban_keywords) and not entities_dates:
+        return "check_ban_exam"
+
     if entities_students:
         return "student_summary"
 
+    if any(k in q_plain for k in (
+        "buoi nao vang nhieu", "buoi nao dong", "buoi nao it", "buoi vang nhieu nhat",
+        "buoi di hoc dong nhat", "so sanh cac buoi", "xu huong",
+    )):
+        return "session_extreme"
+
+    if entities_dates:
+        return "session_summary"
+
     ranking_keywords = (
-        "nhieu nhat", "it nhat", "thap nhat", "cao nhat", "cam thi", "canh bao",
-        "can chu y", "duoi 80", "< 80", "top", "xep hang", "cham chi", "day du nhat",
-        "chuyen can tot", "nguy co",
+        "nhieu nhat", "it nhat", "thap nhat", "cao nhat", "canh bao",
+        "can chu y", "can luu y", "duoi 80", "< 80", "top", "xep hang", "cham chi",
+        "day du nhat", "chuyen can tot", "nguy co", "chuyen can kem",
     )
     if any(k in q_plain for k in ranking_keywords):
         return "at_risk_ranking"
 
-    if entities_dates or any(k in q_plain for k in ("ai vang", "nhung ai vang", "ai di hoc", "co mat hom")):
+    if any(k in q_plain for k in ("ai vang", "nhung ai vang", "ai di hoc", "co mat hom", "vang khong phep", "vang co phep")):
         return "session_summary"
 
     overview_keywords = (
         "tong quan", "thong ke", "bao nhieu sinh vien", "si so", "may buoi",
-        "bao nhieu buoi", "tinh hinh lop", "trung binh",
+        "bao nhieu buoi", "tinh hinh lop", "trung binh", "da diem danh",
     )
     if any(k in q_plain for k in overview_keywords):
         return "class_overview"
 
+    if re.match(r"^(?:xin chao|chao|hi|hello|alo|cam on|thanks|ok|tam biet)\b", q_plain) and len(q_plain.split()) <= 6:
+        return "greeting"
+
     return "general_rag"
+
+
+def classify_intent(query: str, entities_students: list[dict], entities_dates: list[str]) -> tuple[str, float, str]:
+    """Kết hợp Mô hình ML đã train (TF-IDF + LogisticRegression) và Bộ luật bảo vệ thực thể."""
+    q_plain = strip_accents(normalize_vi(query).lower())
+
+    # Guard 1: Khiếu nại điểm danh sai -> ưu tiên appeal dù có ngày/SV
+    if (
+        any(k in q_plain for k in (
+            "khieu nai", "bao vang oan", "bi danh vang", "bi ghi vang",
+            "sua diem danh", "diem danh nham", "co di hoc ma", "nop giay phep",
+            "nhan nham nguoi", "sao bao vang", "sao lai bao vang", "sao lai ghi vang",
+            "sao van bi vang", "khong thay ten",
+        ))
+        or bool(re.search(r"\bdi hoc ma\b.*\b(bao|ghi|danh|van)\s*vang\b", q_plain))
+    ):
+        return "appeal", 0.99, "rule_guard"
+
+    # Guard 2: Đã bắt được cả Sinh viên + Ngày cụ thể -> luôn là student_date_check
+    if entities_students and entities_dates:
+        return "student_date_check", 0.99, "rule_guard"
+
+    # Guard 2B: Hỏi quy định / công thức / cách tính (không gắn SV hay ngày) -> knowledge_qa
+    if (
+        any(k in q_plain for k in ("cach tinh", "cong thuc", "quy dinh", "quy che", "tinh the nao"))
+        and not entities_students
+        and not entities_dates
+        and not any(k in q_plain for k in ("gpa", "thang diem 4", "hoc bong", "ren luyen"))
+    ):
+        return "knowledge_qa", 0.96, "rule_guard"
+
+    # Guard 3: Hỏi cấm thi / đủ ĐK / còn được nghỉ mấy buổi (không gắn ngày cụ thể)
+    ban_keywords = (
+        "cam thi", "du dieu kien", "dieu kien thi", "20%", "qua 20", "tren 20",
+        "duoc nghi may", "nghi toi da", "nghi them", "nguong 20", "sap cam", "bi cam",
+        "muc canh bao", "15%",
+    )
+    if any(k in q_plain for k in ban_keywords) and not entities_dates:
+        return "check_ban_exam", 0.95, "rule_guard"
+
+    # Thử dự đoán bằng mô hình ML đã huấn luyện
+    ml_label, ml_conf = _predict_intent_ml(query, entities_students)
+    if ml_label and ml_conf >= 0.45:
+        has_domain_word = any(
+            w in q_plain for w in ("diem danh", "chuyen can", "cam thi", "co phep", "khong phep", "vang", "buoi hoc")
+        )
+        # Chống chặn nhầm out_of_scope / greeting khi câu thực chất chứa thực thể hoặc từ khoá điểm danh
+        if ml_label == "out_of_scope" and (entities_students or entities_dates or has_domain_word):
+            pass
+        elif ml_label == "greeting" and (entities_students or entities_dates or len(q_plain.split()) > 7):
+            pass
+        elif ml_label == "student_date_check" and not (entities_students and entities_dates):
+            pass
+        elif ml_label == "student_summary" and not entities_students:
+            pass
+        else:
+            return ml_label, round(ml_conf, 3), "ml_tfidf_logreg"
+
+    return _rule_classify_intent(query, entities_students, entities_dates), round(ml_conf, 3), "rule_fallback"
+
+
+_GROUP_CUE_RE = re.compile(
+    r"\b(ai|nhung ai|bao nhieu ban|bao nhieu nguoi|bao nhieu sinh vien|ca lop|toan lop|lop minh|"
+    r"tong quan|si so|danh sach|buoi nao|top|xep hang|cac ban|sinh vien nao|ban nao)\b"
+)
+
+
+def _has_group_cue(q_plain: str) -> bool:
+    return bool(_GROUP_CUE_RE.search(q_plain))
+
+
+def _focus_student_from_history(history: list[dict], students: list[dict], user: dict) -> list[dict]:
+    """Tìm sinh viên đang là chủ thể hội thoại: đi lùi các câu hỏi trước,
+    gặp câu nhắc tên SV -> trả về SV đó; gặp câu hỏi về cả lớp/nhóm -> dừng (chủ thể là lớp)."""
+    for h in reversed(history[-10:]):
+        if h.get("role") != "user":
+            continue
+        text = h.get("content", "")
+        found = extract_students(text, students, user)
+        if found:
+            return found[:5]
+        tp = " ".join(WORD_RE.findall(strip_accents(normalize_vi(text).lower())))
+        if _has_group_cue(tp):
+            return []
+    return []
 
 
 def analyze_query(
@@ -324,45 +534,151 @@ def analyze_query(
     history: list[dict] | None = None,
 ) -> dict[str, Any]:
     """
-    Phân tích toàn diện câu hỏi, có giải quyết đồng tham chiếu (coreference)
-    từ các lượt hội thoại gần nhất (ví dụ: 'Còn bạn SV02 thì sao?', 'Thế ngày 20/11?').
+    Phân tích toàn diện câu hỏi, giải quyết đồng tham chiếu (coreference) đa lượt
+    từ lịch sử hội thoại (cả câu hỏi người dùng lẫn câu trả lời trước của Bot).
     """
     ents_stu = extract_students(query, students, user)
     ents_date = extract_dates(query, known_dates)
 
-    q_plain = strip_accents(normalize_vi(query).lower())
-    is_followup = any(
-        kw in q_plain
-        for kw in ("con ", "the con", "ban ay", "ban do", "sinh vien do", "hom do", "buoi do", "ngay do")
-    ) or len(q_plain.split()) <= 5
+    q_plain = " ".join(WORD_RE.findall(strip_accents(normalize_vi(query).lower())))
+    is_group_query = any(
+        g in q_plain for g in (
+            "nhung ai", "sinh vien nao", "ban nao", "ai bi", "ai dang", "cac ban dang",
+            "trong so cac", "top ", "danh sach", "ca lop", "toan lop",
+        )
+    )
+    stu_pronouns = (
+        "ban ay", "ban do", "ban nay", "sinh vien do", "sinh vien nay",
+        "em ay", "em do", "anh ay", "chi ay", "3 ban nay", "ba ban nay",
+    )
+    date_pronouns = ("hom do", "buoi do", "ngay do", "buoi nay", "hom ay", "ngay ay")
+    implicit_stu_followup = (
+        not is_group_query
+        and not ents_date
+        and any(
+            k in q_plain for k in (
+                "con duoc nghi", "nghi toi da", "co bi cam thi", "vang nhung ngay nao",
+                "nghi nhung ngay nao", "di hoc nhung ngay nao", "co phep may buoi",
+                "khong phep may buoi", "ti le vang",
+            )
+        )
+        and user.get("role") == "teacher"
+    )
+    implicit_date_followup = (
+        not ents_stu
+        and any(
+            k in q_plain for k in (
+                "nhung ai vang", "ai vang", "vang khong phep", "vang co phep",
+                "ai co mat", "ai di hoc", "bao nhieu nguoi",
+            )
+        )
+        and not any(k in q_plain for k in ("nhieu nhat", "tat ca", "tong", "hom nay"))
+    )
 
-    # Kế thừa thực thể từ câu hỏi trước nếu câu hiện tại là câu hỏi nối tiếp
-    if history and is_followup:
-        prev_user_msgs = [h.get("content", "") for h in reversed(history) if h.get("role") == "user"]
-        for prev_q in prev_user_msgs[:2]:
-            if not ents_stu and any(k in q_plain for k in ("ban ay", "ban do", "sinh vien do", "ngay", "hom")):
-                prev_stu = extract_students(prev_q, students, user)
-                if prev_stu:
-                    ents_stu = prev_stu
-            if not ents_date and any(k in q_plain for k in ("con ", "the con", "hom do", "buoi do", "ngay do")):
-                prev_dt = extract_dates(prev_q, known_dates)
-                if prev_dt:
-                    ents_date = prev_dt
-            if ents_stu and ents_date:
-                break
+    Followup_start = bool(re.match(r"^(?:the\s+con|vay\s+con|con\s+(?:ngay|hom|buoi|ban|sv))\b", q_plain))
+    has_followup_cue = (
+        Followup_start
+        or any(kw in q_plain for kw in (*stu_pronouns, *date_pronouns))
+        or implicit_stu_followup
+        or implicit_date_followup
+    )
 
-    # Nếu sinh viên đăng nhập hỏi chung kiểu "Đã vắng mấy buổi?", "Điểm danh chưa?" -> gán chính SV đó
+    # Hỏi cụt kiểu "thế ngày 30/10 có đi học không", "hôm 23/10 nó có đi không", "thế ngày 28/10 thì sao":
+    # nếu đoạn hội thoại gần nhất đang nói về 1 sinh viên -> giữ nguyên sinh viên đó (bộ nhớ chủ thể hội thoại).
+    if (
+        history
+        and not ents_stu
+        and not is_group_query
+        and user.get("role") == "teacher"
+        and not _has_group_cue(q_plain)
+        and (
+            ents_date
+            or re.search(r"\b(no|nguoi nay|nguoi do|thang nay|con nay|ban kia)\b", q_plain)
+            or re.match(r"^(?:the|vay|con|roi)\b", q_plain)
+        )
+        and re.search(
+            r"\b(co di|di hoc|co mat|vang|nghi|thi sao|the nao|sao roi|co phep|khong phep|cam thi|diem danh)\b"
+            r"|\b(no|nguoi nay|nguoi do)\b",
+            q_plain,
+        )
+    ):
+        focus = _focus_student_from_history(history, students, user)
+        if focus:
+            ents_stu = focus
+
+    if history and re.search(r"\b(?:buoi|ngay|hom)\s+truoc\s+do\b", q_plain):
+        sorted_kd = sorted(known_dates)
+        for h in reversed(history[-6:]):
+            if h.get("role") == "user":
+                prev_dt = extract_dates(h.get("content", ""), known_dates)
+                if prev_dt and prev_dt[0] in sorted_kd:
+                    pos = sorted_kd.index(prev_dt[0])
+                    if pos > 0:
+                        ents_date = [sorted_kd[pos - 1]]
+                    break
+
+    if history and has_followup_cue:
+        recent_turns = list(reversed(history[-6:]))
+        need_stu = (
+            not ents_stu
+            and not is_group_query
+            and (
+                any(p in q_plain for p in stu_pronouns)
+                or implicit_stu_followup
+                or (bool(ents_date) and any(k in q_plain for k in ("co di hoc", "co mat", "vang")))
+            )
+        )
+        if need_stu:
+            for h in recent_turns:
+                if h.get("role") == "user":
+                    prev_stu = extract_students(h.get("content", ""), students, user)
+                    if prev_stu:
+                        ents_stu = prev_stu[:5]
+                        break
+            if not ents_stu and any(p in q_plain for p in ("3 ban nay", "ba ban nay", "ban do", "ban ay")):
+                for h in recent_turns:
+                    if h.get("role") == "assistant":
+                        prev_stu = extract_students(h.get("content", ""), students, user)
+                        if prev_stu:
+                            ents_stu = prev_stu[:5]
+                            break
+
+        need_date = (
+            not ents_date
+            and not implicit_stu_followup
+            and (
+                any(p in q_plain for p in date_pronouns)
+                or implicit_date_followup
+                or bool(re.match(r"^(?:the\s+con|vay\s+con|con\s+(?:ngay|hom|buoi))\b", q_plain))
+            )
+        )
+        if need_date:
+            for h in recent_turns:
+                if h.get("role") == "user":
+                    prev_dt = extract_dates(h.get("content", ""), known_dates)
+                    if prev_dt:
+                        ents_date = prev_dt
+                        break
+
+    # Nếu sinh viên đăng nhập hỏi chung kiểu "Đã vắng mấy buổi?", "Điểm danh chưa?", "hq e co di hoc k?" -> gán chính SV đó
     if user.get("role") == "student" and not ents_stu:
-        personal_hints = ("vang may buoi", "di hoc may buoi", "ti le", "chuyen can", "diem danh chua", "co mat chua")
-        if any(h in q_plain for h in personal_hints):
+        personal_hints = (
+            "vang may buoi", "nghi may buoi", "di hoc may buoi", "ti le", "chuyen can",
+            "diem danh chua", "co mat chua", "cam thi", "du dieu kien", "20%", "bao nhieu buoi",
+        )
+        has_first_person = bool(re.search(r"\b(em|e|minh|toi|to)\b", q_plain))
+        has_att_check = bool(re.search(r"\b(co di hoc|di hoc|co mat|diem danh|vang|nghi|co ten)\b", q_plain))
+        if any(h in q_plain for h in personal_hints) or (has_first_person and has_att_check):
             me = next((s for s in students if s["id"].lower() == user["user_id"].lower()), None)
             if me:
                 ents_stu = [me]
 
-    intent = classify_intent(query, ents_stu, ents_date)
+    intent, intent_conf, intent_src = classify_intent(query, ents_stu, ents_date)
     return {
         "normalized_query": normalize_vi(query),
         "intent": intent,
+        "intent_confidence": intent_conf,
+        "intent_source": intent_src,
         "students": ents_stu,
         "dates": ents_date,
     }
@@ -373,14 +689,13 @@ def analyze_query(
 BUILTIN_KB_DOCS = [
     {
         "id": "builtin:cong-thuc-chuyen-can",
-        "title": "Quy định & Công thức tính tỉ lệ chuyên cần",
+        "title": "Quy định & Công thức tính tỉ lệ vắng / Cấm thi 20%",
         "content": (
-            "Công thức tính tỉ lệ chuyên cần trong hệ thống điểm danh:\n"
-            "- Tỉ lệ chuyên cần (%) = (Số buổi có mặt + 0.5 × Số buổi vắng có phép) / Tổng số buổi đã học × 100.\n"
-            "- Buổi có mặt được tính 1.0 điểm; buổi vắng có phép được tính 0.5 điểm (nửa buổi); "
-            "buổi vắng không phép tính 0 điểm.\n"
-            "- Phân loại đánh giá trên Dashboard: Sinh viên đạt từ 80% trở lên được xếp mức 'Tốt'; "
-            "dưới 80% nhận cảnh báo 'Cần chú ý' (nguy cơ không đủ điều kiện dự thi nếu vắng tiếp)."
+            "Quy định chuyên cần & ngưỡng 20% cấm thi:\n"
+            "- Vắng không phép tính 1.0 buổi vắng; Vắng có phép tính nhẹ 0.5 buổi vắng.\n"
+            "- Tỉ lệ vắng (%) = (Vắng không phép + 0.5 × Vắng có phép) / Tổng số buổi đã học × 100.\n"
+            "- Ngưỡng dự thi: Tỉ lệ vắng <= 15% là Đủ điều kiện dự thi; 15% < Tỉ lệ vắng <= 20% là Cảnh báo; "
+            "Tỉ lệ vắng > 20% là Bị cấm thi."
         ),
     },
     {
@@ -432,7 +747,12 @@ def _chunk_text(title: str, content: str, max_chars: int = 700) -> list[str]:
     return chunks
 
 
-def build_corpus(class_code: str, class_name: str, user: dict) -> tuple[list[dict], dict[str, Any]]:
+def build_corpus(
+    class_code: str,
+    class_name: str,
+    user: dict,
+    class_id: int = 1,
+) -> tuple[list[dict], dict[str, Any]]:
     """
     Xây dựng tập tài liệu RAG (chunks) từ dữ liệu trực tiếp trong SQLite + Kho tri thức,
     đồng thời lọc quyền truy cập dữ liệu theo vai trò người dùng.
@@ -440,11 +760,11 @@ def build_corpus(class_code: str, class_name: str, user: dict) -> tuple[list[dic
     is_teacher = user.get("role") == "teacher"
     viewer_sid = user.get("user_id", "")
 
-    dash = db.dashboard_stats(class_code)
-    students = db.list_students()
+    dash = db.dashboard_stats(class_code, class_id=class_id)
+    students = db.list_students(class_id=class_id)
     stu_map = {s["id"]: s["name"] for s in students}
-    sessions = db.list_sessions(class_code)  # giảm dần theo ngày
-    rolls_dates = db.list_roll_dates(class_code)
+    sessions = db.list_sessions(class_code, class_id=class_id)  # giảm dần theo ngày
+    rolls_dates = db.list_roll_dates(class_code, class_id=class_id)
 
     chunks: list[dict] = []
 
@@ -458,7 +778,7 @@ def build_corpus(class_code: str, class_name: str, user: dict) -> tuple[list[dic
             "meta": {"source": "Tài liệu hệ thống"},
         })
 
-    for custom in db.list_knowledge_docs(class_code):
+    for custom in db.list_knowledge_docs(class_code, class_id=class_id):
         parts = _chunk_text(custom["title"], custom["content"])
         for idx, part in enumerate(parts):
             chunks.append({
@@ -469,60 +789,71 @@ def build_corpus(class_code: str, class_name: str, user: dict) -> tuple[list[dic
                 "meta": {"source": f"Tri thức lớp học #{custom['id']}", "doc_id": custom["id"]},
             })
 
-    # 2. Tổng quan lớp & Xếp hạng cảnh báo (chỉ Giáo viên xem chi tiết cả lớp; SV xem số liệu chung)
+    # 2. Tổng quan lớp & Xếp hạng cảnh báo 20% (chỉ Giáo viên xem chi tiết cả lớp; SV xem số liệu chung)
     if is_teacher:
-        at_risk = [s for s in dash["per_student"] if s["pct"] < 80]
-        top_good = sorted(dash["per_student"], key=lambda x: (-x["pct"], -x["count"], x["id"]))[:5]
+        banned_list = [s for s in dash["per_student"] if s.get("ban_status") == "banned"]
+        warned_list = [s for s in dash["per_student"] if s.get("ban_status") == "warning"]
+        ok_list = [s for s in dash["per_student"] if s.get("ban_status") == "ok"]
+        top_good = sorted(dash["per_student"], key=lambda x: (x.get("absent_pct", 0), -x["count"], x["id"]))[:8]
         most_abs = sorted(
             dash["per_student"],
-            key=lambda x: (-(x["total"] - x["count"]), x["pct"], x["id"]),
-        )[:5]
+            key=lambda x: (-x.get("absent_pct", 0), -(x["total"] - x["count"]), x["id"]),
+        )[:10]
+
+        sess_trend_lines = "\n".join(
+            f"  + Ngày {fmt_vn_date(ss['date'])}: có mặt {ss['present']}/{ss['total']} SV, vắng {ss['absent']} (có phép: {ss['excused']}), tỉ lệ tham gia {ss['pct']}%"
+            for ss in dash.get("sessions_summary", [])
+        ) or "  + Chưa có buổi nào"
 
         overview_txt = (
             f"Tổng quan điểm danh lớp {class_code} ({class_name}):\n"
             f"- Tổng số sinh viên: {dash['total_students']} sinh viên.\n"
-            f"- Tổng số buổi đã chốt điểm danh: {dash['total_sessions']} buổi "
-            f"({', '.join(fmt_vn_date(d) for d in dash['sessions']) or 'chưa có buổi nào'}).\n"
+            f"- Tổng số buổi đã chốt điểm danh: {dash['total_sessions']} buổi.\n"
             f"- Trung bình có mặt mỗi buổi: {dash['avg_present_per_session']}/{dash['total_students']} sinh viên.\n"
             f"- Tổng lượt có mặt: {dash['total_present_all']}; tổng lượt vắng: {dash['total_absent_all']} "
-            f"(trong đó vắng có phép: {dash['total_excused_all']})."
+            f"(trong đó vắng có phép: {dash['total_excused_all']}).\n"
+            f"- Phân loại điều kiện dự thi (ngưỡng vắng > 20% cấm thi): Đủ ĐK (<=15%): {len(ok_list)} SV; "
+            f"Cảnh báo (15–20%): {len(warned_list)} SV; Bị cấm thi (>20%): {len(banned_list)} SV.\n"
+            f"- Diễn biến từng buổi học:\n{sess_trend_lines}"
         )
         chunks.append({
             "id": f"class:overview:{class_code}",
             "doc_type": "class_overview",
-            "title": f"Tổng quan chuyên cần lớp {class_code}",
+            "title": f"Tổng quan & diễn biến chuyên cần lớp {class_code}",
             "content": overview_txt,
             "meta": {"source": "Thống kê SQLite"},
         })
 
         if dash["total_sessions"] > 0:
-            risk_lines = (
+            banned_lines = (
                 ", ".join(
-                    f"{s['id']} {s['name']} ({s['pct']}%, có mặt {s['count']}/{s['total']}, vắng {s['total'] - s['count']})"
-                    for s in at_risk
+                    f"{s['id']} {s['name']} (vắng {s.get('absent_pct', 0)}%, có mặt {s['count']}/{s['total']}, phép {s['excused']}, KP {s.get('unexcused', 0)})"
+                    for s in banned_list
                 )
-                or "Không có sinh viên nào dưới 80% (cả lớp đều đạt mức Tốt)."
+                or "Không có sinh viên nào bị cấm thi (> 20% vắng)."
             )
-            abs_lines = ", ".join(
-                f"{s['id']} {s['name']} (vắng {s['total'] - s['count']}/{s['total']} buổi, tỉ lệ {s['pct']}%)"
-                for s in most_abs
-                if (s["total"] - s["count"]) > 0
-            ) or "Chưa có sinh viên nào vắng học."
+            warn_lines = (
+                ", ".join(
+                    f"{s['id']} {s['name']} (vắng {s.get('absent_pct', 0)}%, có mặt {s['count']}/{s['total']}, phép {s['excused']}, KP {s.get('unexcused', 0)})"
+                    for s in warned_list
+                )
+                or "Không có sinh viên nào ở mức cảnh báo (15–20%)."
+            )
             good_lines = ", ".join(
-                f"{s['id']} {s['name']} ({s['pct']}%, {s['count']}/{s['total']} buổi)"
+                f"{s['id']} {s['name']} (có mặt {s['count']}/{s['total']} buổi, vắng {s.get('absent_pct', 0)}%)"
                 for s in top_good
             )
             chunks.append({
                 "id": f"class:ranking:{class_code}",
                 "doc_type": "at_risk_ranking",
-                "title": "Xếp hạng chuyên cần & Danh sách cảnh báo dưới 80%",
+                "title": "Danh sách Cấm thi (>20% vắng), Cảnh báo (15–20%) & Chuyên cần tốt",
                 "content": (
-                    f"Phân tích xếp hạng và cảnh báo chuyên cần lớp {class_code}:\n"
-                    f"- Sinh viên cần chú ý / nguy cơ cấm thi (chuyên cần dưới 80%, tổng {len(at_risk)} SV): {risk_lines}\n"
-                    f"- Sinh viên vắng nhiều nhất: {abs_lines}\n"
-                    f"- Sinh viên đi học chuyên cần cao nhất: {good_lines}"
+                    f"Phân tích điều kiện dự thi & xếp hạng chuyên cần lớp {class_code} (qua {dash['total_sessions']} buổi):\n"
+                    f"- Danh sách BỊ CẤM THI (tỉ lệ vắng > 20%, tổng {len(banned_list)} SV): {banned_lines}\n"
+                    f"- Danh sách CẢNH BÁO SẮP CẤM THI (15% < tỉ lệ vắng <= 20%, tổng {len(warned_list)} SV): {warn_lines}\n"
+                    f"- Nhóm sinh viên chuyên cần tốt nhất: {good_lines}"
                 ),
-                "meta": {"source": "Phân tích chuyên cần"},
+                "meta": {"source": "Phân tích ngưỡng 20%"},
             })
     else:
         chunks.append({
@@ -542,7 +873,7 @@ def build_corpus(class_code: str, class_name: str, user: dict) -> tuple[list[dic
     for sess in sessions:
         d = sess["date"]
         saved_dates.add(d)
-        detail = db.get_session_detail(d, class_code)
+        detail = db.get_session_detail(d, class_code, class_id=class_id)
         if not detail:
             continue
         pres_ids = set(detail["present_ids"])
@@ -590,7 +921,7 @@ def build_corpus(class_code: str, class_name: str, user: dict) -> tuple[list[dic
     # 4. Các phiên chụp ảnh đang diễn ra (rolls) chưa chốt hoặc đang mở
     for rd in rolls_dates:
         d = rd["date"]
-        roll = db.get_roll(d, class_code)
+        roll = db.get_roll(d, class_code, class_id=class_id)
         if not roll:
             continue
         state_str = "ĐANG MỞ cho sinh viên chọn mặt" if roll["is_open"] else "ĐÃ KHOÁ chọn mặt"
@@ -631,18 +962,24 @@ def build_corpus(class_code: str, class_name: str, user: dict) -> tuple[list[dic
     )
     for st in visible_students:
         sid = st["id"]
-        hist = db.student_history(sid, class_code)
+        hist = db.student_history(sid, class_code, class_id=class_id)
         pres_dates = [fmt_vn_date(h["date"]) for h in hist if h["status"] == "present"]
         exc_dates = [fmt_vn_date(h["date"]) for h in hist if h["status"] == "excused"]
         abs_dates = [fmt_vn_date(h["date"]) for h in hist if h["status"] == "absent"]
         unexc_cnt = max(0, st["total"] - st["count"] - st["excused"])
-        badge = "Tốt (đạt chuẩn >= 80%)" if st["pct"] >= 80 else "Cần chú ý (dưới 80%)"
+        abs_pct = st.get("absent_pct", 0)
+        ban_st = st.get("ban_status", "ok")
+        badge = (
+            "Bị cấm thi (vắng > 20%)" if ban_st == "banned"
+            else "Cảnh báo (15% < vắng <= 20%)" if ban_st == "warning"
+            else "Đủ điều kiện dự thi (vắng <= 15%)"
+        )
         stu_txt = (
             f"Hồ sơ chuyên cần sinh viên {sid} - {st['name']}:\n"
             f"- Số buổi có mặt: {st['count']}/{st['total']} buổi.\n"
             f"- Số buổi vắng: {st['total'] - st['count']} buổi "
             f"(vắng có phép: {st['excused']}, vắng không phép: {unexc_cnt}).\n"
-            f"- Tỉ lệ chuyên cần: {st['pct']}% — Đánh giá: {badge}.\n"
+            f"- Tỉ lệ vắng: {abs_pct}% — Điều kiện dự thi: {badge}.\n"
             f"- Các ngày có mặt: {', '.join(pres_dates) or 'Chưa có'}.\n"
             f"- Các ngày vắng có phép: {', '.join(exc_dates) or 'Không có'}.\n"
             f"- Các ngày vắng không phép: {', '.join(abs_dates) or 'Không có'}."
@@ -779,12 +1116,12 @@ class HybridRetriever:
                 boost[i] += 0.45
             if meta.get("date") in target_dates:
                 boost[i] += 0.45
-            if intent == "at_risk_ranking" and dtype == "at_risk_ranking":
-                boost[i] += 0.40
-            elif intent == "class_overview" and dtype == "class_overview":
-                boost[i] += 0.40
+            if intent in ("at_risk_ranking", "check_ban_exam") and dtype == "at_risk_ranking":
+                boost[i] += 0.45
+            elif intent in ("class_overview", "session_extreme") and dtype == "class_overview":
+                boost[i] += 0.45
             elif intent == "knowledge_qa" and dtype == "knowledge":
-                boost[i] += 0.30
+                boost[i] += 0.35
 
         # Hợp nhất điểm Hybrid
         hybrid = 0.45 * bm25_norm + 0.35 * cosine_scores + boost
@@ -819,6 +1156,7 @@ def _local_synthesize(
     class_code: str,
     class_name: str,
     user: dict,
+    class_id: int = 1,
 ) -> str:
     """
     Bộ sinh câu trả lời tiếng Việt tự nhiên nội bộ (Local NLG):
@@ -835,7 +1173,7 @@ def _local_synthesize(
     # Chặn sinh viên hỏi thông tin của bạn khác
     if not is_teacher and ents_stu:
         others = [s for s in ents_stu if s["id"].lower() != viewer_sid.lower()]
-        if others and not any(s["id"].lower() == viewer_sid.lower() for s in ents_stu):
+        if others:
             return (
                 "🔒 Vì lý do quyền riêng tư, tài khoản **Sinh viên** chỉ được tra cứu "
                 "lịch sử điểm danh của **chính bạn** và các quy định chung của lớp học."
@@ -846,8 +1184,8 @@ def _local_synthesize(
     if intent == "student_date_check" and ents_stu and ents_date:
         lines: list[str] = []
         for d in ents_date:
-            detail = db.get_session_detail(d, class_code)
-            roll = db.get_roll(d, class_code)
+            detail = db.get_session_detail(d, class_code, class_id=class_id)
+            roll = db.get_roll(d, class_code, class_id=class_id)
             vn_d = fmt_vn_date(d)
 
             if not detail and not roll:
@@ -888,6 +1226,110 @@ def _local_synthesize(
                         )
         return "\n\n".join(lines)
 
+    # CASE 1.5: Kiểm tra điều kiện dự thi / ngưỡng vắng 20% cấm thi
+    if intent == "check_ban_exam":
+        if dash["total_sessions"] == 0:
+            return f"Lớp **{class_code}** hiện chưa có buổi điểm danh nào được lưu nên chưa tính ngưỡng 20% cấm thi."
+        if not is_teacher or ents_stu:
+            target_sids = (
+                [s["id"] for s in ents_stu]
+                if ents_stu
+                else [viewer_sid]
+            )
+            blocks = []
+            for sid in target_sids:
+                sd = db.student_dashboard(sid, class_code=class_code, class_id=class_id)
+                st_label = (
+                    "🔴 **BỊ CẤM THI (vắng > 20%)**" if sd["ban_status"] == "banned"
+                    else "🟡 **CẢNH BÁO (15% < vắng ≤ 20%)**" if sd["ban_status"] == "warning"
+                    else "🟢 **ĐỦ ĐIỀU KIỆN DỰ THI (vắng ≤ 15%)**"
+                )
+                blocks.append(
+                    f"📋 **Kiểm tra ngưỡng cấm thi 20%: {sd['student_id']} · {sd['student_name']}**\n"
+                    f"- **Trạng thái:** {st_label}\n"
+                    f"- **Tỉ lệ vắng hiện tại:** **{sd['absent_pct']}%** "
+                    f"(có mặt `{sd['present']}/{sd['total_sessions']}` buổi · vắng có phép `{sd['excused']}` · vắng không phép `{sd['unexcused']}`)\n"
+                    f"- **Số buổi quy đổi còn được nghỉ tối đa (để không vượt 20%):** `{sd['remaining_absent']}` buổi."
+                )
+            return "\n\n".join(blocks)
+
+        q_plain = strip_accents(normalize_vi(query).lower())
+        ask_only_warn = any(k in q_plain for k in ("canh bao", "15%", "sap cam")) and not any(
+            k in q_plain for k in ("bi cam", "qua 20", "tren 20")
+        )
+        banned = [s for s in dash["per_student"] if s.get("absent_pct", 0) > 20]
+        warned = [s for s in dash["per_student"] if 15 < s.get("absent_pct", 0) <= 20]
+        ok_list = [s for s in dash["per_student"] if s.get("absent_pct", 0) <= 15]
+
+        ask_only_ok = (
+            any(k in q_plain for k in ("du dieu kien", "du dk", "duoc thi", "duoc du thi", "dieu kien thi"))
+            and not any(k in q_plain for k in ("khong du", "bi cam", "cam thi", "canh bao"))
+        )
+        if ask_only_ok:
+            lines = [
+                f"🟢 **Sinh viên đủ điều kiện dự thi (vắng ≤ 15%) lớp {class_code}:** "
+                f"**{len(ok_list)}/{len(dash['per_student'])}** SV *(qua {dash['total_sessions']} buổi)*"
+            ]
+            for s in ok_list:
+                lines.append(
+                    f"- `{s['id']}` **{s['name']}** — có mặt `{s['count']}/{s['total']}` · vắng **{s.get('absent_pct', 0)}%**"
+                )
+            lines.append(
+                f"\n*(Còn lại: 🟡 Cảnh báo **{len(warned)}** SV · 🔴 Bị cấm thi **{len(banned)}** SV)*"
+            )
+            return "\n".join(lines)
+
+        if ask_only_warn:
+            lines = [f"🟡 **Danh sách Cảnh báo sắp cấm thi (15% < vắng ≤ 20%) lớp {class_code}** *(qua {dash['total_sessions']} buổi)*:"]
+            if warned:
+                for s in warned:
+                    lines.append(
+                        f"- `{s['id']}` **{s['name']}** — Vắng **{s.get('absent_pct', 0)}%** "
+                        f"(có mặt `{s['count']}/{s['total']}`, phép `{s['excused']}`, KP `{s.get('unexcused', 0)}`)"
+                    )
+            else:
+                lines.append(
+                    f"- Hiện **không có sinh viên nào** nằm trong ngưỡng Cảnh báo (15%–20%).\n"
+                    f"- *(Tổng quan lớp: 🟢 Đủ ĐK ≤15%: **{len(dash['per_student']) - len(banned) - len(warned)}** SV · "
+                    f"🔴 Đã cấm thi >20%: **{len(banned)}** SV)*."
+                )
+            return "\n".join(lines)
+
+        lines = [f"🚨 **Thống kê ngưỡng cấm thi (>20% vắng) lớp {class_code}** *(qua {dash['total_sessions']} buổi)*:"]
+        if banned:
+            lines.append(f"\n🔴 **Bị cấm thi — Vắng > 20% ({len(banned)} SV):**")
+            for s in banned:
+                lines.append(
+                    f"- `{s['id']}` **{s['name']}** — Vắng **{s.get('absent_pct', 0)}%** "
+                    f"(có phép: {s['excused']}, không phép: {s.get('unexcused', 0)})"
+                )
+        else:
+            lines.append("\n✅ Hiện **chưa có sinh viên nào bị cấm thi** (không ai vắng > 20%).")
+        if warned:
+            lines.append(f"\n🟡 **Sắp chạm ngưỡng 20% — 15% < Vắng ≤ 20% ({len(warned)} SV):**")
+            for s in warned:
+                lines.append(
+                    f"- `{s['id']}` **{s['name']}** — Vắng **{s.get('absent_pct', 0)}%**"
+                )
+        else:
+            lines.append("\n🟡 **Mức Cảnh báo (15%–20%):** `0` sinh viên.")
+        return "\n".join(lines)
+
+    # CASE 1.6: Buổi vắng nhiều nhất / đông nhất
+    if intent == "session_extreme":
+        if not is_teacher:
+            return "🔒 Thống kê so sánh giữa các buổi của cả lớp chỉ dành cho **Giáo viên**."
+        ss = dash.get("sessions_summary", [])
+        if not ss:
+            return "Lớp chưa có buổi điểm danh nào được lưu."
+        most_pres = max(ss, key=lambda x: x["present"])
+        most_abs = max(ss, key=lambda x: x["absent"])
+        return (
+            f"📊 **So sánh các buổi học lớp {class_code}** *(tổng {len(ss)} buổi)*:\n"
+            f"- **Buổi đi học đông nhất:** ngày **{fmt_vn_date(most_pres['date'])}** — có mặt **{most_pres['present']}/{most_pres['total']}** SV.\n"
+            f"- **Buổi vắng nhiều nhất:** ngày **{fmt_vn_date(most_abs['date'])}** — vắng **{most_abs['absent']}/{most_abs['total']}** SV."
+        )
+
     # CASE 2: Hồ sơ chuyên cần của 1 hoặc nhiều sinh viên
     if intent == "student_summary" and ents_stu:
         stu_stats = {s["id"]: s for s in dash["per_student"]}
@@ -897,22 +1339,30 @@ def _local_synthesize(
             st = stu_stats.get(sid)
             if not st:
                 continue
-            hist = db.student_history(sid, class_code)
+            hist = db.student_history(sid, class_code, class_id=class_id)
             unexc = max(0, st["total"] - st["count"] - st["excused"])
-            status_txt = "🟢 **Tốt** (≥ 80%)" if st["pct"] >= 80 else "🔴 **Cần chú ý** (< 80%)"
+            abs_pct = st.get("absent_pct", 0)
+            ban_st = st.get("ban_status", "ok")
+            status_txt = (
+                "🔴 **Bị cấm thi** (vắng > 20%)" if ban_st == "banned"
+                else "🟡 **Cảnh báo** (15% < vắng ≤ 20%)" if ban_st == "warning"
+                else "🟢 **Đủ ĐK dự thi** (vắng ≤ 15%)"
+            )
             pres_d = [fmt_vn_date(h["date"]) for h in hist if h["status"] == "present"]
             exc_d = [fmt_vn_date(h["date"]) for h in hist if h["status"] == "excused"]
             abs_d = [fmt_vn_date(h["date"]) for h in hist if h["status"] == "absent"]
+            rem = max(0.0, round(st["total"] * 0.20 - (unexc + 0.5 * st["excused"]), 1))
 
             b = (
                 f"👤 **Hồ sơ chuyên cần: {sid} · {st['name']}**\n"
-                f"- **Tỉ lệ chuyên cần:** **{st['pct']}%** — Xếp loại: {status_txt}\n"
+                f"- **Tỉ lệ vắng:** **{abs_pct}%** — Trạng thái: {status_txt}\n"
                 f"- **Có mặt:** `{st['count']}/{st['total']}` buổi"
                 + (f" ({', '.join(pres_d)})" if pres_d else "") + "\n"
                 f"- **Vắng có phép:** `{st['excused']}` buổi"
                 + (f" ({', '.join(exc_d)})" if exc_d else "") + "\n"
                 f"- **Vắng không phép:** `{unexc}` buổi"
                 + (f" ({', '.join(abs_d)})" if abs_d else "")
+                + (f"\n- **Quỹ buổi nghỉ còn lại (trước ngưỡng 20%):** `{rem}` buổi quy đổi" if ban_st != "banned" else "")
             )
             blocks.append(b)
         if len(ents_stu) > 1:
@@ -929,8 +1379,8 @@ def _local_synthesize(
         out_blocks: list[str] = []
         for d in target_dates:
             vn_d = fmt_vn_date(d)
-            detail = db.get_session_detail(d, class_code)
-            roll = db.get_roll(d, class_code)
+            detail = db.get_session_detail(d, class_code, class_id=class_id)
+            roll = db.get_roll(d, class_code, class_id=class_id)
 
             if detail:
                 pres_ids = set(detail["present_ids"])
@@ -956,16 +1406,30 @@ def _local_synthesize(
                 pres_list = [f"`{sid}` {stu_map.get(sid, '')}" for sid in sorted(pres_ids)]
 
                 q_plain = strip_accents(normalize_vi(query).lower())
-                only_absent = "vang" in q_plain and "co mat" not in q_plain
+                only_excused = "vang co phep" in q_plain and "khong phep" not in q_plain
+                only_present = any(k in q_plain for k in ("ai co mat", "ai di hoc", "danh sach co mat")) and "vang" not in q_plain
+                only_absent = "vang" in q_plain and "co mat" not in q_plain and not only_excused
 
-                text = (
-                    f"📅 **Báo cáo buổi điểm danh ngày {vn_d}:**\n"
-                    f"- **Có mặt:** **{len(pres_ids)}/{total_n}** sinh viên — Tỉ lệ chuyên cần buổi: **{pct}%**\n"
-                    f"- **Vắng không phép ({len(unexc_list)}):** {', '.join(unexc_list) or 'Không có ai 🎉'}\n"
-                    f"- **Vắng có phép ({len(exc_list)}):** {', '.join(exc_list) or 'Không có'}"
-                )
-                if not only_absent and len(pres_list) <= 25:
-                    text += f"\n- **Danh sách có mặt ({len(pres_list)}):** {', '.join(pres_list) or 'Chưa có'}"
+                if only_excused:
+                    text = (
+                        f"📅 **Buổi điểm danh ngày {vn_d} — Vắng có phép ({len(exc_list)} SV):**\n"
+                        f"- {', '.join(exc_list) or 'Không có sinh viên nào vắng có phép trong buổi này.'}\n"
+                        f"- *(Tổng quan buổi: Có mặt **{len(pres_ids)}/{total_n}** · Vắng không phép **{len(unexc_list)}**)*"
+                    )
+                elif only_present:
+                    text = (
+                        f"📅 **Buổi điểm danh ngày {vn_d} — Danh sách có mặt ({len(pres_list)}/{total_n} SV, {pct}%):**\n"
+                        f"- {', '.join(pres_list) or 'Chưa có sinh viên nào có mặt.'}"
+                    )
+                else:
+                    text = (
+                        f"📅 **Báo cáo buổi điểm danh ngày {vn_d}:**\n"
+                        f"- **Có mặt:** **{len(pres_ids)}/{total_n}** sinh viên — Tỉ lệ tham gia: **{pct}%**\n"
+                        f"- **Vắng không phép ({len(unexc_list)}):** {', '.join(unexc_list) or 'Không có ai 🎉'}\n"
+                        f"- **Vắng có phép ({len(exc_list)}):** {', '.join(exc_list) or 'Không có'}"
+                    )
+                    if not only_absent and len(pres_list) <= 35:
+                        text += f"\n- **Danh sách có mặt ({len(pres_list)}):** {', '.join(pres_list) or 'Chưa có'}"
                 out_blocks.append(text)
             elif roll:
                 claimed_sids = {c["student_id"] for c in roll["claims"].values()}
@@ -995,41 +1459,40 @@ def _local_synthesize(
             return "Lớp hiện **chưa có buổi điểm danh nào được lưu**, nên chưa có thống kê xếp hạng hay cảnh báo vắng."
 
         q_plain = strip_accents(normalize_vi(query).lower())
-        at_risk = [s for s in dash["per_student"] if s["pct"] < 80]
+        banned = [s for s in dash["per_student"] if s.get("ban_status") == "banned"]
+        warned = [s for s in dash["per_student"] if s.get("ban_status") == "warning"]
         most_abs = sorted(
             dash["per_student"],
-            key=lambda x: (-(x["total"] - x["count"]), x["pct"], x["id"]),
+            key=lambda x: (-x.get("absent_pct", 0), -(x["total"] - x["count"]), x["id"]),
         )
-        top_good = sorted(dash["per_student"], key=lambda x: (-x["pct"], -x["count"], x["id"]))
+        top_good = sorted(dash["per_student"], key=lambda x: (x.get("absent_pct", 0), -x["count"], x["id"]))
 
-        if any(k in q_plain for k in ("day du", "cao nhat", "cham chi", "chuyen can tot")):
-            best_pct = top_good[0]["pct"] if top_good else 0
-            leaders = [s for s in top_good if s["pct"] == best_pct][:10]
+        if any(k in q_plain for k in ("day du", "cao nhat", "cham chi", "chuyen can tot", "it nhat")):
+            best_abs = top_good[0].get("absent_pct", 0) if top_good else 0
+            leaders = [s for s in top_good if s.get("absent_pct", 0) == best_abs][:10]
             items = "\n".join(
-                f"- `{s['id']}` **{s['name']}** — Có mặt **{s['count']}/{s['total']}** buổi (**{s['pct']}%**)"
+                f"- `{s['id']}` **{s['name']}** — Có mặt **{s['count']}/{s['total']}** buổi (vắng **{s.get('absent_pct', 0)}%**)"
                 for s in leaders
             )
-            return f"🏆 **Sinh viên có tỉ lệ chuyên cần cao nhất lớp ({best_pct}%):**\n{items}"
+            return f"🏆 **Sinh viên chuyên cần tốt nhất lớp (vắng {best_abs}%):**\n{items}"
 
-        lines = [f"📊 **Thống kê cảnh báo & vắng học lớp {class_code}** *(qua {dash['total_sessions']} buổi)*:"]
-        abs_nonzero = [s for s in most_abs if (s["total"] - s["count"]) > 0][:7]
+        lines = [f"📊 **Thống kê vắng học & cảnh báo lớp {class_code}** *(qua {dash['total_sessions']} buổi)*:"]
+        abs_nonzero = [s for s in most_abs if (s["total"] - s["count"]) > 0][:8]
         if abs_nonzero:
-            lines.append("\n**Sinh viên vắng nhiều buổi nhất:**")
+            lines.append("\n**Top sinh viên vắng nhiều buổi nhất:**")
             for s in abs_nonzero:
                 v_total = s["total"] - s["count"]
                 lines.append(
                     f"- `{s['id']}` **{s['name']}**: vắng **{v_total}/{s['total']}** buổi "
-                    f"(có phép: {s['excused']}) — Chuyên cần: **{s['pct']}%**"
+                    f"(phép: {s['excused']}, KP: {s.get('unexcused', 0)}) — Tỉ lệ vắng: **{s.get('absent_pct', 0)}%**"
                 )
         else:
             lines.append("\n🎉 Cả lớp đi học đầy đủ 100%, chưa có sinh viên nào vắng!")
 
-        if at_risk:
-            lines.append(f"\n⚠️ **Danh sách Cần chú ý (< 80% chuyên cần — {len(at_risk)} sinh viên):**")
-            for s in at_risk:
-                lines.append(f"- `{s['id']}` **{s['name']}** — **{s['pct']}%** (`{s['count']}/{s['total']}` buổi)")
-        else:
-            lines.append("\n✅ Không có sinh viên nào dưới ngưỡng 80% chuyên cần.")
+        lines.append(
+            f"\n📌 **Tổng hợp ngưỡng 20%:** 🔴 Cấm thi (>20%): **{len(banned)}** SV · "
+            f"🟡 Cảnh báo (15–20%): **{len(warned)}** SV."
+        )
         return "\n".join(lines)
 
     # CASE 5: Tổng quan lớp học
@@ -1040,15 +1503,137 @@ def _local_synthesize(
                 f"- Sĩ số lớp: **{dash['total_students']}** sinh viên.\n"
                 f"- Số buổi đã điểm danh: **{dash['total_sessions']}** buổi."
             )
-        at_risk_cnt = sum(1 for s in dash["per_student"] if s["pct"] < 80)
+        banned_cnt = sum(1 for s in dash["per_student"] if s.get("ban_status") == "banned")
+        warned_cnt = sum(1 for s in dash["per_student"] if s.get("ban_status") == "warning")
+        ok_cnt = sum(1 for s in dash["per_student"] if s.get("ban_status") == "ok")
         return (
             f"📊 **Tổng quan chuyên cần {class_code} ({class_name}):**\n"
-            f"- **Sĩ số lớp:** `{dash['total_students']}` sinh viên\n"
-            f"- **Số buổi đã lưu:** `{dash['total_sessions']}` buổi\n"
+            f"- **Sĩ số lớp:** `{dash['total_students']}` sinh viên · **Số buổi đã lưu:** `{dash['total_sessions']}` buổi\n"
             f"- **Trung bình có mặt:** `{dash['avg_present_per_session']}/{dash['total_students']}` SV/buổi\n"
             f"- **Tổng lượt có mặt:** `{dash['total_present_all']}` · **Tổng lượt vắng:** `{dash['total_absent_all']}` "
             f"*(vắng có phép: `{dash['total_excused_all']}`)*\n"
-            f"- **Cảnh báo chuyên cần (< 80%):** `{at_risk_cnt}` sinh viên"
+            f"- **Điều kiện dự thi:** 🟢 Đủ ĐK (≤15%): `{ok_cnt}` SV · 🟡 Cảnh báo (15–20%): `{warned_cnt}` SV · 🔴 Cấm thi (>20%): `{banned_cnt}` SV"
+        )
+
+    # CASE 5B: 5 nhãn giao tiếp, hướng dẫn, khiếu nại, kỹ thuật và ngoài phạm vi
+    if intent == "greeting":
+        if is_teacher:
+            return (
+                f"Chào thầy/cô 👋 Mình là trợ lý AI chuyên cần của lớp **{class_code} ({class_name})**.\n\n"
+                "💡 **Thầy/cô có thể hỏi nhanh:**\n"
+                "- *\"Tổng quan chuyên cần của cả lớp?\"*\n"
+                "- *\"Buổi học mới nhất lớp đi học bao nhiêu người?\"*\n"
+                "- *\"Những ai bị cấm thi (> 20%) hoặc sắp cảnh báo (15%)?\"*"
+            )
+        return (
+            f"Chào em 👋 Mình là trợ lý **điểm danh & chuyên cần** của lớp **{class_code}**.\n\n"
+            "💡 **Em có thể hỏi:**\n"
+            "- *\"Em điểm danh bao nhiêu buổi rồi ạ?\"*\n"
+            "- *\"Em có bị cấm thi chưa, còn được nghỉ tối đa mấy buổi?\"*\n"
+            "- *\"Hôm qua em có mặt không?\"*"
+        )
+
+    if intent == "out_of_scope":
+        return (
+            "🚫 Mình chỉ hỗ trợ **tra cứu điểm danh, chuyên cần và quy chế vắng 20%** của lớp học thôi.\n"
+            "- Các thông tin như **lịch thi, phòng thi, học phí, học bổng, điểm thi/GPA, phúc khảo hoặc thủ tục hành chính**, "
+            "em vui lòng xem trên **Cổng thông tin sinh viên** hoặc liên hệ **Phòng Đào tạo** nhé."
+        )
+
+    if intent == "how_to_use":
+        q_plain = strip_accents(normalize_vi(query).lower())
+        if any(k in q_plain for k in ("mat khau", "mk", "password")):
+            return (
+                "🔑 **Hướng dẫn mật khẩu tài khoản sinh viên:**\n"
+                "- Mật khẩu đăng nhập lần đầu mặc định chính là **MSSV** của bạn.\n"
+                "- Bạn nên đổi mật khẩu (tối thiểu 6 ký tự) ngay sau khi đăng nhập.\n"
+                "- Nếu quên mật khẩu đã đổi, hãy báo giáo viên bấm **Đặt lại MK** trong tab **Data** để đưa về mặc định (= MSSV)."
+            )
+        if any(k in q_plain for k in ("chon nham", "sai ten", "sua", "nham mat")):
+            return (
+                "✏️ **Cách xử lý khi chọn nhầm mặt hoặc nhận sai tên:**\n"
+                "- **Nếu buổi học chưa bấm Lưu:** Báo giáo viên sửa trực tiếp ở ô chọn **MSSV** của khung mặt đó trên màn hình.\n"
+                "- **Nếu buổi học đã lưu:** Giáo viên mở lại đúng buổi ngày hôm đó trong tab **Điểm danh** (hoặc Data) để điều chỉnh và lưu lại."
+            )
+        if any(k in q_plain for k in ("khong tim thay", "khong thay mat", "thieu khung")):
+            return (
+                "🖼️ **Khi không thấy khuôn mặt của mình trong ảnh lớp:**\n"
+                "- Có thể góc chụp bị khuất hoặc mờ khiến YuNet chưa cắt ra khung.\n"
+                "- Em báo giáo viên bấm nút **+ Thêm khung** trên ảnh lớp rồi khoanh vị trí của em để điểm danh nhé."
+            )
+        return (
+            "📱 **Hướng dẫn sinh viên tự điểm danh trên điện thoại / máy tính:**\n"
+            "1. Mở link điểm danh do giáo viên chia sẻ và đăng nhập bằng **MSSV**.\n"
+            "2. Bấm vào **khuôn mặt của em** trong ảnh lớp (hoặc dùng nút **Tìm mặt của tôi bằng AI** nếu đã học ≥ 2 buổi).\n"
+            "3. Kiểm tra lại **MSSV + Họ tên** rồi bấm **Xác nhận**."
+        )
+
+    if intent == "appeal":
+        status_note = ""
+        target_dates = ents_date or (snapshot["known_dates"][-1:] if snapshot["known_dates"] else [])
+        target_sid = viewer_sid if not is_teacher else (ents_stu[0]["id"] if ents_stu else "")
+        if target_sid and target_dates:
+            d0 = target_dates[0]
+            vn_d0 = fmt_vn_date(d0)
+            det0 = db.get_session_detail(d0, class_code, class_id=class_id)
+            if det0:
+                pmap = {p["student_id"]: p for p in det0["present_items"]}
+                exmap = set(det0.get("excused_ids", []))
+                if target_sid in pmap:
+                    status_note = f"- Hệ thống ghi nhận ngày **{vn_d0}**: bạn đang ở trạng thái **CÓ MẶT**.\n"
+                elif target_sid in exmap:
+                    status_note = f"- Hệ thống ghi nhận ngày **{vn_d0}**: bạn đang ở trạng thái **VẮNG CÓ PHÉP (0.5)**.\n"
+                else:
+                    status_note = f"- Hệ thống ghi nhận ngày **{vn_d0}**: bạn đang ở trạng thái **VẮNG KHÔNG PHÉP**.\n"
+        return (
+            "📝 **Quy trình kiểm tra & khiếu nại điểm danh sai:**\n"
+            f"{status_note}"
+            "- Nếu kết quả chưa đúng (có đi học nhưng bị báo vắng, hoặc bạn khác chọn nhầm khung): "
+            "em báo trực tiếp cho **giáo viên phụ trách** kèm **vị trí chỗ ngồi / khuôn mặt** của em trong ảnh buổi hôm đó.\n"
+            "- Giáo viên sẽ đối chiếu **chuỗi ảnh cắt khuôn mặt** đã lưu qua các buổi và cập nhật lại trạng thái ngay trên hệ thống.\n"
+            "- Nếu nghỉ có phép nhưng đang bị tính không phép, em gửi minh chứng/đơn xin phép để giáo viên chuyển sang **Vắng có phép (0.5 buổi)**."
+        )
+
+    if intent == "system_tech":
+        q_plain = strip_accents(normalize_vi(query).lower())
+        if any(k in q_plain for k in ("0.36", "0 36", "nguong", "cosine", "2 buoi")):
+            return (
+                "⚙️ **Giải thích kỹ thuật ngưỡng 0.363 và điều kiện 2 buổi trong SFace:**\n"
+                "- **Ngưỡng 0.363:** Là ngưỡng **Cosine Similarity chuẩn** do OpenCV khuyến nghị cho mô hình nhận diện khuôn mặt **SFace** (`face_recognition_sface_2021dec.onnx`, vector 128 chiều). Cặp ảnh có độ tương đồng ≥ **0.363** được xác định là cùng một người.\n"
+                "- **Điều kiện ≥ 2 buổi có ảnh:** Mỗi sinh viên cần ít nhất 2 buổi đã điểm danh có ảnh cắt khuôn mặt để hệ thống tính **vector trung bình chuẩn hoá (centroid)**, giúp giảm nhiễu do góc nghiêng hoặc ánh sáng ở một buổi đơn lẻ."
+            )
+        if any(k in q_plain for k in ("chinh xac", "sai so", "bao nhieu %")):
+            return (
+                "🎯 **Độ chính xác và cơ chế kiểm soát sai số:**\n"
+                "- Mô hình **SFace** đạt độ chính xác ~**99%** trên tập chuẩn LFW (theo công bố của OpenCV Zoo).\n"
+                "- Trong điều kiện lớp học thực tế (ánh sáng, góc mặt, độ phân giải camera), AI không tự động chốt điểm danh mà chỉ **gợi ý Top-3 ứng viên** có điểm Cosine cao nhất.\n"
+                "- **Quyết định cuối cùng vẫn do người dùng/giáo viên xác nhận**, đảm bảo không bị điểm danh nhầm."
+            )
+        if any(k in q_plain for k in ("bao mat", "luu o dau", "gui ra ngoai", "mat khau", "ma hoa", "offline")):
+            return (
+                "🔐 **Lưu trữ dữ liệu và bảo mật hệ thống:**\n"
+                "- **Ảnh lớp & ảnh cắt khuôn mặt:** Lưu hoàn toàn **cục bộ trên máy giáo viên** (thư mục `data/`), không gửi ảnh lên dịch vụ nhận diện bên ngoài.\n"
+                "- **Chế độ Học sâu (Gemini):** Chỉ gửi ngữ cảnh số liệu điểm danh dạng văn bản khi giáo viên chủ động chọn, tuyệt đối không gửi ảnh khuôn mặt.\n"
+                "- **Mật khẩu & phân quyền:** Mật khẩu được băm bằng **PBKDF2-SHA256 (120.000 vòng) kèm salt riêng**; sinh viên chỉ tra cứu được dữ liệu của chính mình."
+            )
+        if any(k in q_plain for k in ("lop dong", "gpu", "mo rong", "100", "80", "thu cong", "nhanh hon")):
+            return (
+                "🚀 **So sánh với điểm danh thủ công & khả năng mở rộng lớp đông:**\n"
+                "- **Tốc độ:** Gọi tên 60 SV mất 5–10 phút; hệ thống này chỉ cần chụp 1 ảnh và để sinh viên tự chọn song song trên điện thoại trong **1–2 phút**, kèm bằng chứng ảnh và tự tính ngưỡng cấm thi 20%.\n"
+                "- **Lớp đông & phần cứng:** YuNet phát hiện nhiều mặt trong 1 ảnh (đã thử 50 mặt/ảnh); lớp 80–100 SV có thể chụp **2–3 ảnh** theo dãy bàn. Cả YuNet và SFace chạy hoàn toàn trên **CPU**, không cần GPU rời."
+            )
+        if any(k in q_plain for k in ("sai thi", "xu ly", "chong diem danh ho", "gian lan")):
+            return (
+                "🛡️ **Xử lý khi nhận diện sai & chống điểm danh hộ:**\n"
+                "- Khi AI gợi ý sai hoặc SV chọn nhầm, giáo viên sửa trực tiếp ở ô MSSV trước khi lưu (hoặc mở lại buổi đã lưu để sửa).\n"
+                "- Mỗi khung mặt áp dụng **khoá giao dịch** (1 khung chỉ 1 người được nhận).\n"
+                "- Hệ thống lưu **chuỗi ảnh cắt khuôn mặt theo từng buổi** để giáo viên đối chiếu trực quan, phát hiện điểm danh hộ."
+            )
+        return (
+            "🧠 **Kiến trúc kỹ thuật của hệ thống Điểm danh AI & Chatbot:**\n"
+            "1. **Phát hiện mặt (YuNet ONNX):** Ngưỡng tin cậy `0.6`, `NMS 0.3`, tự động cắt từng khuôn mặt từ ảnh lớp.\n"
+            "2. **Nhận diện mặt (SFace ONNX 128-d):** Khi SV có ≥ 2 buổi ảnh, tính vector trung bình và so khớp Cosine (ngưỡng **0.363**) để gợi ý Top-3.\n"
+            "3. **Chatbot Dual-Mode:** Bản **Local** dùng chuẩn hoá tiếng Việt + **mô hình phân loại ý định đã train (TF-IDF + Logistic Regression)** + truy vấn SQLite + BM25; bản **Học sâu** dùng **Gemini** bám sát dữ liệu đã trích xuất."
         )
 
     # CASE 6: Hỏi đáp dựa trên đoạn tri thức RAG Top-K (quy chế, tài liệu tuỳ chỉnh, câu hỏi mở)
@@ -1062,7 +1647,13 @@ def _local_synthesize(
             body = best["content"].strip()
 
         reply = f"📘 **{best['title']}**\n\n{body}"
-        if len(retrieved) > 1 and retrieved[1]["score"] >= 0.32 and retrieved[1]["id"] != best["id"]:
+        if (
+            len(retrieved) > 1
+            and retrieved[1]["score"] >= 0.6
+            and retrieved[1]["id"] != best["id"]
+            and retrieved[1]["doc_type"] == best["doc_type"]
+            and not str(retrieved[1]["id"]).startswith("builtin:huong-dan")
+        ):
             sec = retrieved[1]
             sec_lines = sec["content"].splitlines()
             sec_body = "\n".join(sec_lines[1:]).strip() if sec_lines else sec["content"]
@@ -1073,10 +1664,10 @@ def _local_synthesize(
         "Mình chưa tìm thấy thông tin khớp chính xác với câu hỏi của bạn trong dữ liệu điểm danh hiện tại.\n\n"
         "💡 **Bạn có thể thử hỏi:**\n"
         "- *\"Hôm nay những ai vắng học?\"*\n"
-        "- *\"Bạn Đặng Ngọc Thắng ngày 26/11 có đi học không?\"*\n"
-        "- *\"Sinh viên nào vắng nhiều nhất / dưới 80% chuyên cần?\"*\n"
-        "- *\"Tình hình chuyên cần của SV05?\"*\n"
-        "- *\"Cách tính tỉ lệ chuyên cần như thế nào?\"*"
+        "- *\"Những sinh viên nào bị cấm thi (> 20% vắng)?\"*\n"
+        "- *\"Buổi mới nhất lớp đi học bao nhiêu người?\"*\n"
+        "- *\"Tổng quan chuyên cần của cả lớp?\"*\n"
+        "- *\"Cách tính tỉ lệ vắng và ngưỡng 20% như thế nào?\"*"
     )
 
 
@@ -1097,8 +1688,11 @@ def _call_llm_provider(
         key = api_key or os.environ.get("GEMINI_API_KEY", "")
         if not key:
             raise ValueError("Chưa cấu hình GEMINI_API_KEY")
-        mdl = model or "gemini-2.5-flash"
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent?key={key}"
+        candidates = [model] if model else [
+            "gemini-3.5-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-3.1-flash-lite",
+        ]
         contents = []
         for h in history:
             role = "model" if h.get("role") == "assistant" else "user"
@@ -1109,16 +1703,28 @@ def _call_llm_provider(
             "contents": contents,
             "generationConfig": {"temperature": 0.15, "maxOutputTokens": 900},
         }
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-        return "".join(p.get("text", "") for p in parts).strip()
+        last_err: Exception | None = None
+        for mdl in candidates:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent?key={key}"
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                return "".join(p.get("text", "") for p in parts).strip()
+            except urllib.error.HTTPError as exc:
+                last_err = exc
+                if exc.code in (404, 429, 503):
+                    continue
+                raise
+        if last_err:
+            raise last_err
+        raise RuntimeError("Không gọi được Gemini API")
 
     if provider == "openai":
         key = api_key or os.environ.get("OPENAI_API_KEY", "")
@@ -1182,16 +1788,103 @@ def get_rag_config() -> dict[str, str]:
     }
 
 
+def _build_extracted_records(
+    analysis: dict[str, Any],
+    snapshot: dict[str, Any],
+    class_code: str,
+    class_id: int,
+    user: dict,
+) -> list[dict[str, Any]]:
+    """Tạo danh sách bản ghi trích xuất thực tế từ SQLite để người dùng kiểm chứng độ chính xác."""
+    is_teacher = user.get("role") == "teacher"
+    viewer_sid = user.get("user_id", "")
+    dash = snapshot["dash"]
+    intent = analysis.get("intent", "")
+    records: list[dict[str, Any]] = []
+
+    target_students = analysis.get("students") or []
+    if not is_teacher:
+        target_students = [s for s in target_students if s["id"].lower() == viewer_sid.lower()]
+        if not target_students:
+            me = next((s for s in snapshot["students"] if s["id"].lower() == viewer_sid.lower()), None)
+            if me:
+                target_students = [me]
+
+    stu_stats = {s["id"]: s for s in dash["per_student"]}
+    for st in target_students[:5]:
+        s = stu_stats.get(st["id"])
+        if s:
+            st_lbl = "Cấm thi" if s.get("ban_status") == "banned" else "Cảnh báo" if s.get("ban_status") == "warning" else "Đủ ĐK"
+            records.append({
+                "type": "Hồ sơ SV",
+                "label": f"{s['id']} · {s['name']}",
+                "detail": f"Có mặt {s['count']}/{s['total']} · Phép {s['excused']} · KP {s.get('unexcused', 0)} · Vắng {s.get('absent_pct', 0)}% ({st_lbl})",
+            })
+
+    dates_to_show = list(analysis.get("dates") or [])
+    if not dates_to_show and intent == "session_summary" and snapshot.get("known_dates"):
+        dates_to_show = [snapshot["known_dates"][-1]]
+
+    for d in dates_to_show[:4]:
+        det = db.get_session_detail(d, class_code, class_id=class_id)
+        if det:
+            unexc_n = max(0, dash["total_students"] - len(det["present_ids"]) - len(det["excused_ids"]))
+            records.append({
+                "type": "Buổi đã lưu",
+                "label": fmt_vn_date(d),
+                "detail": f"Có mặt {len(det['present_ids'])}/{dash['total_students']} SV · Phép {len(det['excused_ids'])} · Không phép {unexc_n}",
+            })
+        else:
+            rl = db.get_roll(d, class_code, class_id=class_id)
+            if rl:
+                records.append({
+                    "type": "Ảnh chưa chốt",
+                    "label": fmt_vn_date(d),
+                    "detail": f"{len(rl['claims'])}/{len(rl['faces'])} khuôn mặt đã xác nhận",
+                })
+
+    if is_teacher and intent in ("check_ban_exam", "at_risk_ranking") and not target_students:
+        banned_n = sum(1 for s in dash["per_student"] if s.get("ban_status") == "banned")
+        warn_n = sum(1 for s in dash["per_student"] if s.get("ban_status") == "warning")
+        ok_n = sum(1 for s in dash["per_student"] if s.get("ban_status") == "ok")
+        records.append({
+            "type": "Thống kê SQL",
+            "label": f"Ngưỡng 20% ({class_code})",
+            "detail": f"Đủ ĐK: {ok_n} SV · Cảnh báo (15–20%): {warn_n} SV · Cấm thi (>20%): {banned_n} SV",
+        })
+
+    if is_teacher and intent == "session_extreme" and dash.get("sessions_summary"):
+        ss = dash["sessions_summary"]
+        mp = max(ss, key=lambda x: x["present"])
+        ma = max(ss, key=lambda x: x["absent"])
+        records.append({
+            "type": "Đối chiếu buổi",
+            "label": f"Đông nhất {fmt_vn_date(mp['date'])} · Vắng nhất {fmt_vn_date(ma['date'])}",
+            "detail": f"Đông nhất: {mp['present']}/{mp['total']} SV · Vắng nhất: {ma['absent']}/{ma['total']} SV",
+        })
+
+    if not records:
+        banned_n = sum(1 for s in dash["per_student"] if s.get("ban_status") == "banned")
+        records.append({
+            "type": "Lớp học",
+            "label": class_code,
+            "detail": f"Sĩ số {dash['total_students']} SV · {dash['total_sessions']} buổi · Cấm thi (>20%): {banned_n} SV",
+        })
+    return records
+
+
 def answer_question(
     question: str,
     class_code: str,
     class_name: str,
     user: dict,
     history: list[dict] | None = None,
-    top_k: int = 4,
+    top_k: int = 6,
+    class_id: int = 1,
+    mode: str | None = None,
 ) -> dict[str, Any]:
     """Pipeline RAG đầu-cuối: NLP Analyze -> Build/Index Corpus -> Hybrid Retrieve -> Generate."""
-    chunks, snapshot = build_corpus(class_code, class_name, user)
+    chunks, snapshot = build_corpus(class_code, class_name, user, class_id=class_id)
     analysis = analyze_query(
         question,
         students=snapshot["students"],
@@ -1204,27 +1897,45 @@ def answer_question(
 
     # Luôn tính sẵn câu trả lời chuẩn xác từ Local NLG làm đối chứng / dự phòng
     local_answer = _local_synthesize(
-        question, analysis, retrieved, snapshot, class_code, class_name, user
+        question, analysis, retrieved, snapshot, class_code, class_name, user, class_id=class_id
     )
 
     cfg = get_rag_config()
+    is_student = user.get("role") == "student"
+    req_mode = "local" if is_student else (mode or cfg["provider"] or "local").lower()
+
     generator_used = "local_xlnntn"
     final_answer = local_answer
     fallback_note = None
 
-    if cfg["provider"] in {"gemini", "openai", "ollama"}:
+    if req_mode == "gemini" and analysis["intent"] not in ("out_of_scope", "greeting"):
+        gemini_cfg = {**cfg, "provider": "gemini"}
+        # Đảm bảo Gemini luôn có bức tranh tổng quan lớp + xếp hạng 20% + buổi mới nhất bên cạnh Top-K chunks
+        pinned_ids = {r["id"] for r in retrieved}
+        extra_chunks = [
+            ch for ch in chunks
+            if ch["id"] not in pinned_ids and (
+                ch["doc_type"] in ("class_overview", "at_risk_ranking")
+                or (snapshot["known_dates"] and ch.get("meta", {}).get("date") == snapshot["known_dates"][-1])
+            )
+        ]
+        merged_ctx = list(retrieved) + [
+            {"title": c["title"], "content": c["content"], "score": "pinned"} for c in extra_chunks[:3]
+        ]
         context_str = "\n\n".join(
-            f"[Nguồn {i + 1} | {r['title']} | score={r['score']}]\n{r['content']}"
-            for i, r in enumerate(retrieved)
+            f"[Nguồn {i + 1} | {r['title']}]\n{r['content']}"
+            for i, r in enumerate(merged_ctx)
         )
         today_str = fmt_vn_date(datetime.now().strftime("%Y-%m-%d"))
         sys_prompt = (
-            f"Bạn là Trợ lý AI Điểm danh thông minh của {class_name} ({class_code}). "
-            f"Hôm nay là ngày {today_str}.\n"
-            "NGUYÊN TẮC BẮT BUỘC:\n"
-            "1. CHỈ trả lời dựa trên [Ngữ cảnh RAG] và [Kết quả đối chiếu SQL] được cung cấp bên dưới.\n"
-            "2. Tuyệt đối KHÔNG tự bịa MSSV, họ tên, ngày học hay con số không có trong ngữ cảnh.\n"
-            "3. Trình bày tiếng Việt ngắn gọn, rõ ràng, chuyên nghiệp bằng Markdown."
+            f"Bạn là Trợ lý AI Quản lý Chuyên cần của {class_name} ({class_code}). Hôm nay là {today_str}.\n"
+            "QUY TẮC TRẢ LỜI BẮT BUỘC:\n"
+            "1. Dựa 100% vào số liệu thật trong [Dữ liệu lớp học] và [Kết quả SQL trực tiếp]. Tuyệt đối không tự bịa MSSV, họ tên hay con số.\n"
+            "2. Quy chế duy nhất áp dụng: Vắng không phép = 1.0 buổi; Vắng có phép = 0.5 buổi; Tỉ lệ vắng = (KP + 0.5*Phép)/Tổng buổi * 100%. "
+            "Từ 0–15%: Đủ điều kiện dự thi; Trên 15% đến 20%: Cảnh báo; Trên 20%: Bị cấm thi. (KHÔNG nhắc tới mốc 80% cũ).\n"
+            "3. Đi thẳng ngay vào trọng tâm câu hỏi (KHÔNG viết câu mở đầu máy móc kiểu 'Dựa trên dữ liệu ngữ cảnh được cung cấp...').\n"
+            "4. KHÔNG dùng cú pháp LaTeX ($, $$, \\text, \\mathbf). Trình bày gọn gàng, súc tích, chia mục rõ ràng bằng **in đậm** và gạch đầu dòng `- `, dẫn chứng kèm con số cụ thể (ngày học, MSSV, họ tên).\n"
+            "5. Chỉ tư vấn đúng phạm vi người dùng hỏi, không lan man sang tính năng kỹ thuật khác nếu không được hỏi."
         )
         user_prompt = (
             f"### Ngữ cảnh RAG truy xuất được:\n{context_str or 'Không có'}\n\n"
@@ -1232,19 +1943,24 @@ def answer_question(
             f"### Câu hỏi của người dùng ({user.get('role')} - {user.get('user_id')}):\n{question}"
         )
         try:
-            llm_reply = _call_llm_provider(cfg, sys_prompt, user_prompt, history=history)
+            llm_reply = _call_llm_provider(gemini_cfg, sys_prompt, user_prompt, history=history)
             if llm_reply:
                 final_answer = llm_reply
-                generator_used = f"{cfg['provider']}:{cfg['model'] or 'default'}"
+                generator_used = f"gemini:{gemini_cfg['model'] or 'gemini-3.5-flash-lite'}"
         except Exception as exc:
-            fallback_note = f"Không gọi được {cfg['provider']} ({exc}); đã tự động chuyển sang bộ sinh XLNNTN nội bộ."
+            fallback_note = f"Chưa gọi được Gemini ({exc}); đã tự động trả lời bằng bộ Local XLNNTN."
+
+    extracted = _build_extracted_records(analysis, snapshot, class_code, class_id, user)
 
     return {
         "answer": final_answer,
         "generator": generator_used,
         "fallback_note": fallback_note,
+        "extracted": extracted,
         "nlp": {
             "intent": analysis["intent"],
+            "intent_confidence": analysis.get("intent_confidence", 1.0),
+            "intent_source": analysis.get("intent_source", "rule"),
             "entities_students": [{"id": s["id"], "name": s["name"]} for s in analysis["students"]],
             "entities_dates": analysis["dates"],
             "normalized_query": analysis["normalized_query"],
@@ -1266,11 +1982,13 @@ def answer_question(
     }
 
 
-def corpus_stats(class_code: str, class_name: str, user: dict) -> dict[str, Any]:
-    chunks, _ = build_corpus(class_code, class_name, user)
+def corpus_stats(class_code: str, class_name: str, user: dict, class_id: int = 1) -> dict[str, Any]:
+    chunks, _ = build_corpus(class_code, class_name, user, class_id=class_id)
     ret = HybridRetriever(chunks)
     cfg = get_rag_config()
     return {
+        "class_id": class_id,
+        "class_code": class_code,
         "total_chunks": len(chunks),
         "vocab_size": len(ret.vocab),
         "retriever": "Hybrid (Okapi BM25 + Sublinear TF-IDF Cosine + Vietnamese NER Rerank)",

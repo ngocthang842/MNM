@@ -1,0 +1,29 @@
+=== BÁO CÁO HUẤN LUYỆN INTENT CLASSIFIER (5-FOLD GROUP CV) ===
+Số câu gốc (seeds) : 242
+Tổng mẫu dataset   : 2050 (13 nhãn)
+Phương pháp đánh giá: StratifiedGroupKFold (5-Fold, tách theo câu gốc)
+CV Accuracy        : 74.73%
+CV Macro F1        : 72.41%
+CV Weighted F1     : 74.75%
+
+Chi tiết từng nhãn:
+                    precision    recall  f1-score   support
+
+            appeal      0.890     0.585     0.706       207
+   at_risk_ranking      0.518     0.414     0.460        70
+    check_ban_exam      0.791     0.938     0.858       161
+    class_overview      0.733     0.698     0.715       106
+          greeting      0.896     0.845     0.870        71
+        how_to_use      0.709     0.697     0.703       119
+      knowledge_qa      0.440     0.586     0.502        87
+      out_of_scope      0.852     0.874     0.863       238
+   session_extreme      0.556     0.705     0.621        78
+   session_summary      0.844     0.774     0.808       217
+student_date_check      0.654     0.716     0.683       303
+   student_summary      0.803     0.745     0.773       251
+       system_tech      0.805     0.901     0.850       142
+
+          accuracy                          0.747      2050
+         macro avg      0.730     0.729     0.724      2050
+      weighted avg      0.758     0.747     0.747      2050
+
