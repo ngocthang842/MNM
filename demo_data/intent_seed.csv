@@ -1,0 +1,243 @@
+cau_hoi,nhan
+Tổng quan chuyên cần của cả lớp?,class_overview
+Tình hình đi học của lớp mình dạo này thế nào?,class_overview
+Thống kê điểm danh cả lớp cho tôi,class_overview
+Sĩ số lớp mình là bao nhiêu và học được mấy buổi rồi?,class_overview
+Trung bình mỗi buổi có bao nhiêu sinh viên đi học?,class_overview
+Báo cáo tổng kết chuyên cần của lớp,class_overview
+lop minh di hoc deu khong,class_overview
+tinh hinh lop dao nay sao r,class_overview
+tong ket diem danh ca lop,class_overview
+Tỉ lệ đi học chung của lớp đạt bao nhiêu phần trăm?,class_overview
+Cho xem thống kê toàn lớp từ đầu kỳ đến nay,class_overview
+Lớp đã điểm danh tất cả bao nhiêu buổi rồi?,class_overview
+si so trung binh moi buoi bao nhieu,class_overview
+Lớp mình có bao nhiêu bạn đủ điều kiện và bao nhiêu bạn vắng nhiều?,class_overview
+xem bao cao tong quan lop,class_overview
+cho toi so lieu chung cua lop,class_overview
+tong so buoi da hoc cua lop la may buoi,class_overview
+thong ke chung tinh hinh di hoc toan lop,class_overview
+Hôm nay lớp có bao nhiêu bạn đi học?,session_summary
+Buổi {ngay} những ai vắng?,session_summary
+hom qua vang nhung ai vay,session_summary
+Buổi học mới nhất lớp đi học bao nhiêu người?,session_summary
+Danh sách có mặt ngày {ngay},session_summary
+Hôm nay ai nghỉ có phép?,session_summary
+buoi gan nhat co ai vang khong phep k,session_summary
+Ngày {ngay} vắng bao nhiêu bạn?,session_summary
+Buổi trước lớp đi có đông không?,session_summary
+Cho tôi danh sách vắng buổi hôm nay để nhắc nhở,session_summary
+Hôm đó những ai vắng có phép?,session_summary
+buoi {ngay} ai nghi,session_summary
+thống kê buổi học ngày {ngay},session_summary
+hom {ngay} lop di du k,session_summary
+có bao nhiêu sinh viên vắng mặt vào ngày {ngay}?,session_summary
+Buổi mới nhất có ai đi học không?,session_summary
+ai vang buoi {ngay},session_summary
+danh sach sinh vien vang ngay {ngay},session_summary
+buoi {ngay} co bao nhieu nguoi co mat,session_summary
+Tình hình chuyên cần của {ten} thế nào?,student_summary
+{mssv} đi học được mấy buổi rồi?,student_summary
+ban {ten} nghi bao nhieu buoi r,student_summary
+Xem lịch sử điểm danh của {ten},student_summary
+Em đi học được bao nhiêu buổi rồi ạ?,student_summary
+e vang may buoi roi a,student_summary
+Cho em xem lịch sử điểm danh của em với,student_summary
+Tỉ lệ vắng của em hiện tại là bao nhiêu?,student_summary
+{ten} có hay nghỉ học không?,student_summary
+Điểm danh của mình thế nào rồi?,student_summary
+sinh vien {ten} vang buoi nao chua,student_summary
+em da diem danh duoc may buoi r,student_summary
+tra cuu chuyen can sv {mssv},student_summary
+con {ten} thi sao,student_summary
+ho so diem danh cua {ten},student_summary
+e nghi co phep may buoi,student_summary
+{ten} vắng những ngày nào?,student_summary
+tong so buoi co mat cua {ten} la bao nhieu,student_summary
+xem ket qua diem danh cua em,student_summary
+{mssv} da vang may buoi khong phep,student_summary
+{ten} hôm nay có đi học không?,student_date_check
+Ngày {ngay} {mssv} có mặt không?,student_date_check
+Hôm qua em có được điểm danh không ạ?,student_date_check
+buoi {ngay} e co mat k,student_date_check
+Thế ngày {ngay} bạn ấy có đi học không?,student_date_check
+Buổi mới nhất em được tính có mặt chưa?,student_date_check
+Em điểm danh hôm nay chưa ạ?,student_date_check
+{ten} buổi {ngay} vắng có phép hay không phép?,student_date_check
+hom {ngay} {ten} co di k,student_date_check
+ngay {ngay} em co ten trong danh sach k,student_date_check
+kiem tra giup em buoi {ngay} e co di hoc k,student_date_check
+hôm {ngay} bạn {ten} có đi không,student_date_check
+Buổi vừa rồi em có mặt không ạ?,student_date_check
+ngày {ngay} {mssv} nghỉ hay đi học,student_date_check
+hôm {ngay} nó có đi không,student_date_check
+buổi {ngay} bạn {ten} có đi học không?,student_date_check
+ngày {ngay} {ten} có điểm danh không?,student_date_check
+hôm qua {ten} đi học hay nghỉ?,student_date_check
+Em có bị cấm thi không ạ?,check_ban_exam
+e bi ct chua a,check_ban_exam
+Em còn được nghỉ tối đa mấy buổi nữa?,check_ban_exam
+con nghi duoc may buoi nua thi bi cam thi,check_ban_exam
+Những ai trong lớp bị cấm thi rồi?,check_ban_exam
+ai bi ct qua 20% roi,check_ban_exam
+Những ai đang ở mức cảnh báo 15%?,check_ban_exam
+Danh sách sinh viên sắp bị cấm thi,check_ban_exam
+{ten} có đủ điều kiện dự thi không?,check_ban_exam
+Nghỉ thêm 1 buổi nữa em có bị cấm thi không?,check_ban_exam
+Có bao nhiêu bạn đủ điều kiện dự thi?,check_ban_exam
+{mssv} bị cấm thi chưa?,check_ban_exam
+em đủ điều kiện thi chưa ạ?,check_ban_exam
+lop co may nguoi cam thi,check_ban_exam
+bạn ấy còn được nghỉ mấy buổi nữa?,check_ban_exam
+liệt kê các bạn vượt ngưỡng 20% vắng,check_ban_exam
+em còn nghỉ được bao nhiêu buổi không phép nữa?,check_ban_exam
+{ten} co bi cam thi khong,check_ban_exam
+Top 5 sinh viên vắng nhiều nhất lớp,at_risk_ranking
+Ai nghỉ nhiều nhất lớp mình?,at_risk_ranking
+top sv vang nhieu nhat,at_risk_ranking
+Những bạn nào hay trốn học nhất?,at_risk_ranking
+Sắp xếp sinh viên theo số buổi vắng giảm dần,at_risk_ranking
+Bạn nào chưa đi học buổi nào?,at_risk_ranking
+Ai đi học chăm chỉ đầy đủ nhất?,at_risk_ranking
+những trường hợp chuyên cần kém cần lưu ý,at_risk_ranking
+top 3 ban nghi nhieu,at_risk_ranking
+ai vang it nhat lop,at_risk_ranking
+sinh vien nao di hoc deu nhat,at_risk_ranking
+xep hang chuyen can ca lop,at_risk_ranking
+nhung ai nghi tu 3 buoi tro len,at_risk_ranking
+Liệt kê nhóm sinh viên có nguy cơ cao nhất,at_risk_ranking
+nhung ai di hoc it nhat lop,at_risk_ranking
+Buổi nào lớp đi học đông nhất?,session_extreme
+Buổi nào vắng nhiều nhất?,session_extreme
+So sánh sĩ số giữa các buổi học,session_extreme
+buoi nao it nguoi di hoc nhat,session_extreme
+Xu hướng đi học của lớp từ đầu kỳ đến giờ thế nào?,session_extreme
+Lớp đi học có bị giảm dần qua các buổi không?,session_extreme
+buổi nào tỉ lệ tham gia cao nhất và thấp nhất?,session_extreme
+nhận xét biến động sĩ số qua các buổi,session_extreme
+ngày nào đông sinh viên nhất,session_extreme
+buoi nao vang it nhat,session_extreme
+so sanh cac buoi diem danh,session_extreme
+tinh hinh si so qua tung buoi thay doi ra sao,session_extreme
+hom nao lop nghi nhieu nhat,session_extreme
+buổi nào đi học đầy đủ nhất?,session_extreme
+Cách tính tỉ lệ vắng như thế nào?,knowledge_qa
+Vắng bao nhiêu phần trăm thì bị cấm thi?,knowledge_qa
+Vắng có phép được tính thế nào ạ?,knowledge_qa
+vang co phep co bi tinh la vang k,knowledge_qa
+Ngưỡng 15% với 20% khác nhau thế nào?,knowledge_qa
+Quy định chuyên cần của lớp là gì?,knowledge_qa
+Nghỉ có phép tính 0.5 buổi là sao ạ?,knowledge_qa
+Vắng bị tính thế nào ạ?,knowledge_qa
+cong thuc tinh ti le vang 20%,knowledge_qa
+bao nhieu % thi bi canh bao,knowledge_qa
+đi học muộn hoặc vắng có phép trừ thế nào,knowledge_qa
+tỉ lệ vắng tính trên tổng số buổi đã học hay cả kỳ?,knowledge_qa
+quy che cam thi 20% ap dung ra sao,knowledge_qa
+1 buoi co phep bang may buoi khong phep,knowledge_qa
+Làm sao để điểm danh ạ?,how_to_use
+Em chọn mặt mình kiểu gì trên app?,how_to_use
+cach diem danh tren dien thoai,how_to_use
+Nhận sai tên thì sửa ở đâu ạ?,how_to_use
+Em lỡ chọn nhầm mặt bạn khác thì sửa sao?,how_to_use
+Quên mật khẩu thì làm thế nào ạ?,how_to_use
+Đổi mật khẩu ở đâu?,how_to_use
+Mật khẩu đăng nhập lần đầu mặc định là gì ạ?,how_to_use
+Em không tìm thấy mặt mình trong ảnh lớp,how_to_use
+Nút gợi ý AI dùng như thế nào?,how_to_use
+em bị chọn nhầm khung mặt giờ làm sao,how_to_use
+quen mk roi thay oi,how_to_use
+diem danh bang dien thoai duoc k,how_to_use
+sửa lại tên khi chọn nhầm ở đâu,how_to_use
+cach su dung he thong diem danh,how_to_use
+huong dan sinh vien tu diem danh,how_to_use
+muon doi mk tai khoan sinh vien thi vao dau,how_to_use
+khong thay khuon mat cua em tren anh thi lam sao,how_to_use
+Em có đi học mà sao hệ thống lại ghi vắng ạ?,appeal
+Hôm {ngay} em đi học mà sao báo vắng?,appeal
+e di hoc ma he thong bao vang a,appeal
+Em xin phép thầy rồi mà vẫn bị tính không phép,appeal
+Sửa điểm danh cho em buổi {ngay} được không ạ?,appeal
+Em bị điểm danh nhầm thì báo cho ai xử lý?,appeal
+hôm đó em có ngồi bàn đầu mà sao vẫn bị đánh vắng?,appeal
+em có giấy xin phép nghỉ rồi thầy cập nhật giúp em với,appeal
+bạn khác bấm nhầm vào mặt em rồi ạ,appeal
+nhờ cô kiểm tra lại buổi {ngay} em có đi học,appeal
+bị ghi vắng oan thì khiếu nại ở đâu,appeal
+e co mat buoi {ngay} ma sao ko thay ten,appeal
+buoi {ngay} em co di hoc nhung bi ghi vang,appeal
+em da nop giay phep sao he thong van bao khong phep,appeal
+khiếu nại kết quả điểm danh sai ở đâu ạ?,appeal
+thầy sửa giúp em trạng thái từ vắng sang có mặt buổi {ngay},appeal
+hệ thống nhận nhầm người chọn mất mặt của em rồi,appeal
+em bị đánh vắng nhầm hôm {ngay},appeal
+Hệ thống điểm danh này hoạt động như thế nào?,system_tech
+Độ chính xác nhận diện khuôn mặt là bao nhiêu?,system_tech
+Ngưỡng 0.36 lấy từ đâu ra vậy?,system_tech
+Nếu AI nhận diện sai thì xử lý ra sao?,system_tech
+Dữ liệu khuôn mặt lưu ở đâu và có bảo mật không?,system_tech
+Phần mềm này khác gì so với điểm danh thủ công?,system_tech
+Mở rộng cho lớp đông 100 người thì xử lý sao?,system_tech
+Hệ thống dùng mô hình AI gì để phát hiện và nhận diện mặt?,system_tech
+Ảnh khuôn mặt sinh viên có bị gửi ra ngoài hay lên mạng không?,system_tech
+Chatbot bản Local hoạt động bằng thuật toán gì?,system_tech
+Tại sao phải đủ 2 buổi có ảnh mới gợi ý SFace?,system_tech
+Mật khẩu người dùng được mã hoá bảo mật thế nào?,system_tech
+Hệ thống chạy offline có cần GPU không?,system_tech
+chống điểm danh hộ bằng cách nào?,system_tech
+so voi goi ten truyen thong thi he thong nay nhanh hon bao nhieu,system_tech
+nguong cosine 0.363 co y nghia gi,system_tech
+cơ chế hoạt động của YuNet và SFace ra sao?,system_tech
+lớp đông trên 80 sinh viên có chạy được không?,system_tech
+bảo mật dữ liệu ảnh và mật khẩu của sinh viên thế nào?,system_tech
+AI gợi ý sai tên thì giải quyết kiểu gì?,system_tech
+độ chính xác của mô hình nhận diện là bao nhiêu phần trăm?,system_tech
+Xin chào,greeting
+Chào bạn,greeting
+hi bot,greeting
+alo bạn ơi,greeting
+Bạn là ai vậy?,greeting
+Bạn có thể làm được những gì?,greeting
+Cảm ơn bạn nhiều nhé,greeting
+thanks bot,greeting
+ok cảm ơn nha,greeting
+chao thay chao bot,greeting
+bot oi giup minh voi,greeting
+tạm biệt nhé,greeting
+hello trợ lý,greeting
+cảm ơn bạn đã hỗ trợ,greeting
+Lịch thi cuối kỳ khi nào vậy ạ?,out_of_scope
+Khi nào có lịch thi chính thức?,out_of_scope
+Phòng thi môn này ở đâu?,out_of_scope
+Xem phòng thi và số báo danh ở đâu ạ?,out_of_scope
+Hạn đăng ký học phần khi nào?,out_of_scope
+Bao giờ mở cổng đăng ký tín chỉ kỳ tới?,out_of_scope
+Tuần sau lớp có nghỉ học không ạ?,out_of_scope
+Lịch học bù tuần tới thế nào ạ?,out_of_scope
+Học phí kỳ này bao nhiêu tiền?,out_of_scope
+Hạn đóng học phí là ngày nào?,out_of_scope
+Chưa đóng học phí có sao không ạ?,out_of_scope
+Điều kiện xét học bổng học kỳ này là gì?,out_of_scope
+Bao nhiêu điểm thì được học bổng khuyến khích?,out_of_scope
+Điểm thi môn này của em được bao nhiêu?,out_of_scope
+Khi nào có điểm thi cuối kỳ vậy ạ?,out_of_scope
+Cách tính điểm GPA thang điểm 4 như thế nào?,out_of_scope
+Tính điểm trung bình tích lũy GPA sao ạ?,out_of_scope
+Thủ tục phúc khảo bài thi làm ở đâu?,out_of_scope
+Muốn phúc khảo điểm thi thì nộp đơn ở đâu?,out_of_scope
+Điểm rèn luyện kỳ này của em bao nhiêu?,out_of_scope
+Cách chấm điểm rèn luyện học kỳ này?,out_of_scope
+Làm sao để xin giấy xác nhận sinh viên?,out_of_scope
+Xin bảng điểm học tập ở phòng nào ạ?,out_of_scope
+Thủ tục làm đơn xin hoãn thi thế nào?,out_of_scope
+Hôm nay thời tiết Hà Nội thế nào?,out_of_scope
+Ngoài trời đang mưa hay nắng vậy?,out_of_scope
+Làm hộ em bài tập về nhà môn này với,out_of_scope
+Giải giúp em bài toán này đi,out_of_scope
+Thầy dạy môn này có dễ tính không ạ?,out_of_scope
+Em qua môn chưa ạ?,out_of_scope
+lich hoc tuan toi thay doi k,out_of_scope
+hoc bong xet theo tieu chi nao,out_of_scope
+xin bao luu ket qua hoc tap o dau,out_of_scope
+viet code python giup em voi,out_of_scope
+ke chuyen cuoi di bot,out_of_scope

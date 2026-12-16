@@ -7,9 +7,11 @@ __pycache__/
 .idea/
 .vscode/
 bin/
-data/*.db*
-data/uploads/
-data/public_url.txt
+data/
+ảnh/
+*.docx
+*.pptx
+*.zip
 *.log
 .env
 .DS_Store

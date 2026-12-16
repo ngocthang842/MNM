@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -17,7 +17,8 @@ COPY app.py db.py detector.py recognizer.py rag.py ./
 COPY models ./models
 COPY static ./static
 
-# Tạo thư mục dữ liệu và cấp quyền ghi (tương thích cả Render, Railway & Hugging Face Spaces)
+# Copy dữ liệu mẫu sạch (2 lớp 120 SV, 16 buổi đã lưu, không chứa token cá nhân)
+COPY demo_data /app/data
 RUN mkdir -p /app/data/uploads && chmod -R 777 /app/data
 
 EXPOSE 7860
