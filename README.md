@@ -1,6 +1,11 @@
-# Hệ thống Điểm danh Khuôn mặt AI & Trợ lý Chuyên cần
+# Hệ thống Điểm danh Thông minh
 
-> Bài tập lớn môn **Xử lý ngôn ngữ tự nhiên** — xây dựng hệ thống điểm danh lớp học từ một tấm ảnh chụp, kết hợp nhận diện khuôn mặt hỗ trợ tự chọn trên điện thoại, theo dõi ngưỡng cấm thi 20%, điểm danh nhanh qua Telegram và trợ lý hỏi đáp tiếng Việt lai (Hybrid RAG).
+> Bài tập lớn môn **Xử lý ngôn ngữ tự nhiên** — xây dựng phần mềm **Điểm danh thông minh** cho lớp học từ một tấm ảnh chụp, kết hợp nhận diện khuôn mặt hỗ trợ tự chọn trên điện thoại, theo dõi ngưỡng cấm thi 20%, điểm danh nhanh qua Telegram và trợ lý hỏi đáp tiếng Việt lai (Hybrid RAG).
+
+**Website Demo trực tuyến:** https://diemdanh-ai-mexa.onrender.com/
+- Tài khoản Giảng viên (`/teacher`): `admin` / `admin123`
+- Tài khoản Sinh viên (`/`): nhập MSSV trong danh sách lớp (mật khẩu mặc định trùng MSSV)
+- *(Lưu ý: bản Demo chạy gói Render miễn phí nên lần truy cập đầu sau 15 phút không hoạt động có thể chờ khoảng 30–50 giây để máy chủ khởi động lại.)*
 
 **Nhóm thực hiện:**
 - Đặng Ngọc Thắng (`2421050184`)
