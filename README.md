@@ -1,6 +1,11 @@
 # Hệ thống Điểm danh Khuôn mặt AI & Trợ lý Chuyên cần
 
-> Bài tập lớn môn **Mã nguồn mở** — xây dựng hệ thống điểm danh lớp học từ một tấm ảnh chụp, kết hợp nhận diện khuôn mặt hỗ trợ tự chọn trên điện thoại, theo dõi ngưỡng cấm thi 20%, điểm danh nhanh qua Telegram và trợ lý hỏi đáp tiếng Việt.
+> Bài tập lớn môn **Xử lý ngôn ngữ tự nhiên** — xây dựng hệ thống điểm danh lớp học từ một tấm ảnh chụp, kết hợp nhận diện khuôn mặt hỗ trợ tự chọn trên điện thoại, theo dõi ngưỡng cấm thi 20%, điểm danh nhanh qua Telegram và trợ lý hỏi đáp tiếng Việt lai (Hybrid RAG).
+
+**Nhóm thực hiện:**
+- Đặng Ngọc Thắng (`2421050184`)
+- Nguyễn Thành Công (`2421050028`)
+- Trịnh Hoài Đức (`2421050086`)
 
 ---
 
@@ -73,5 +78,5 @@ Nếu muốn dạy thêm các cách hỏi mới cho chế độ Local, chỉ c�
 
 ---
 
-## 5. Tài liệu báo cáo
-Toàn bộ phân tích yêu cầu, thiết kế hệ thống, sơ đồ kiến trúc, kết quả huấn luyện bộ phân loại ý định và kết quả kiểm thử thực tế được trình bày chi tiết trong tệp `BAO_CAO_BTL_Ma_Nguon_Mo.docx`.
+## 5. Tài liệu báo cáo & trình bày
+Toàn bộ phân tích bài toán, kiến trúc hệ thống, thiết kế trợ lý hỏi đáp tiếng Việt (13 nhóm ý định, Hybrid BM25 + TF-IDF), kết quả huấn luyện và kiểm thử thực tế được trình bày trong báo cáo Word và slide thuyết trình đi kèm gói nộp bài môn **Xử lý ngôn ngữ tự nhiên**.
