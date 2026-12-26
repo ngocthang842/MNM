@@ -1,0 +1,41 @@
+﻿Câu,Mong đợi,Gốc,Kết hợp
+Thống kê xem ai có mặt ít nhất,at_risk_ranking,at_risk_ranking,at_risk_ranking
+Thong ke xem ai co mat it nhat,at_risk_ranking,at_risk_ranking,at_risk_ranking
+Học sinh nào hay bỏ tiết nhất,at_risk_ranking,at_risk_ranking,at_risk_ranking
+Hoc sinh nao hay bo tiet nhat,at_risk_ranking,at_risk_ranking,at_risk_ranking
+Ai vắng nhiều nhất tính từ đầu kỳ,at_risk_ranking,at_risk_ranking,at_risk_ranking
+Ai vang nhieu nhat tinh tu dau ky,at_risk_ranking,at_risk_ranking,at_risk_ranking
+Bạn nào tới lớp đều nhất,at_risk_ranking,at_risk_ranking,at_risk_ranking
+Ban nao toi lop deu nhat,at_risk_ranking,at_risk_ranking,at_risk_ranking
+Ngày học nào có sĩ số cao nhất,session_extreme,session_extreme,session_extreme
+Ngay hoc nao co si so cao nhat,session_extreme,session_extreme,session_extreme
+Ngày nào nhiều người đi học nhất nhỉ,session_extreme,session_extreme,session_extreme
+Ngay nao nhieu nguoi di hoc nhat nhi,session_extreme,session_extreme,session_extreme
+Lần học nào có ít bạn đến nhất,session_extreme,session_extreme,at_risk_ranking
+Lan hoc nao co it ban den nhat,session_extreme,session_extreme,at_risk_ranking
+Buổi nào nhiều bạn trốn tiết nhất,session_extreme,session_extreme,session_extreme
+Buoi nao nhieu ban tron tiet nhat,session_extreme,session_extreme,session_extreme
+Nếu có giấy xin nghỉ thì tính mấy buổi vậy,knowledge_qa,class_overview,knowledge_qa
+Neu co giay xin nghi thi tinh may buoi vay,knowledge_qa,class_overview,knowledge_qa
+Nghỉ có phép bị tính bằng bao nhiêu buổi,knowledge_qa,knowledge_qa,knowledge_qa
+Nghi co phep bi tinh bang bao nhieu buoi,knowledge_qa,knowledge_qa,knowledge_qa
+Tỷ lệ vắng được tính ra sao,knowledge_qa,knowledge_qa,knowledge_qa
+Ty le vang duoc tinh ra sao,knowledge_qa,knowledge_qa,knowledge_qa
+Vắng vừa tròn 20% bị cấm thi chưa,knowledge_qa,check_ban_exam,knowledge_qa
+Vang vua tron 20% bi cam thi chua,knowledge_qa,check_ban_exam,knowledge_qa
+Tại sao em bị ghi vắng hôm qua,appeal,appeal,appeal
+Tai sao em bi ghi vang hom qua,appeal,appeal,appeal
+Nhờ kiểm tra em bị điểm danh nhầm,appeal,appeal,appeal
+Nho kiem tra em bi diem danh nham,appeal,appeal,appeal
+Em cần khiếu nại việc bị trừ chuyên cần,appeal,appeal,appeal
+Em can khieu nai viec bi tru chuyen can,appeal,appeal,appeal
+Hỏi chút về học bổng,out_of_scope,out_of_scope,out_of_scope
+Hoi chut ve hoc bong,out_of_scope,out_of_scope,out_of_scope
+Cho xin điểm thi cuối kỳ,out_of_scope,out_of_scope,out_of_scope
+Cho xin diem thi cuoi ky,out_of_scope,out_of_scope,out_of_scope
+Lịch thi tuần tới thế nào,out_of_scope,out_of_scope,out_of_scope
+Lich thi tuan toi the nao,out_of_scope,out_of_scope,out_of_scope
+Hi trợ lý ơi,greeting,greeting,greeting
+Hi tro ly oi,greeting,greeting,greeting
+Chào bạn nhé,greeting,greeting,greeting
+Chao ban nhe,greeting,greeting,greeting

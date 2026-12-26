@@ -34,6 +34,7 @@ from typing import Any
 import numpy as np
 
 import db
+import duc_nlp as duc
 
 # ==================== 1. TIỀN XỬ LÝ NGÔN NGỮ TỰ NHIÊN TIẾNG VIỆT ====================
 
@@ -445,6 +446,8 @@ def classify_intent(query: str, entities_students: list[dict], entities_dates: l
     """Kết hợp Mô hình ML đã train (TF-IDF + LogisticRegression) và Bộ luật bảo vệ thực thể."""
     q_plain = strip_accents(normalize_vi(query).lower())
 
+    if not entities_dates and duc.has(duc.plain(query),'han nop|cham nhat|thoi han|bao lau') and duc.has(duc.plain(query),'giay|don xin nghi'):
+        return 'knowledge_qa', 0.0, 'domain_rule'
     # Guard 1: Khiếu nại điểm danh sai -> ưu tiên appeal dù có ngày/SV
     if (
         any(k in q_plain for k in (
@@ -461,6 +464,9 @@ def classify_intent(query: str, entities_students: list[dict], entities_dates: l
     if entities_students and entities_dates:
         return "student_date_check", 0.99, "rule_guard"
 
+    routed = duc.route(query,entities_students,entities_dates)
+    if routed:
+        return routed, 0.0, "domain_rule"
     # Guard 2B: Hỏi quy định / công thức / cách tính (không gắn SV hay ngày) -> knowledge_qa
     if (
         any(k in q_plain for k in ("cach tinh", "cong thuc", "quy dinh", "quy che", "tinh the nao"))
@@ -1125,11 +1131,26 @@ class HybridRetriever:
 
         # Hợp nhất điểm Hybrid
         hybrid = 0.45 * bm25_norm + 0.35 * cosine_scores + boost
+        concept = np.zeros(self.n_docs)
+        if intent == "knowledge_qa":
+            wanted = duc.vector(query)
+            for k,doc in enumerate(self.chunks):
+                if doc["doc_type"] != "knowledge":
+                    hybrid[k] = -1
+                else:
+                    concept[k] = duc.related(query,doc["content"])
+                    hybrid[k] += 0.55 * concept[k]
+                    found = duc.vector(doc["content"])
+                    for topic in (10, 2, 3):
+                        if topic in wanted:
+                            hybrid[k] += 0.85 if topic in found else 0
+                            break
         order = np.argsort(-hybrid)
 
         results: list[dict] = []
         for idx in order[:top_k]:
             sc = float(hybrid[idx])
+            if sc < 0: continue
             if sc <= 0.01 and len(results) >= 2:
                 continue
             ch = self.chunks[int(idx)]
@@ -1140,7 +1161,7 @@ class HybridRetriever:
                 "source": ch.get("meta", {}).get("source", "Kho tri thức"),
                 "content": ch["content"],
                 "score": round(min(0.999, sc), 3),
-                "bm25": round(float(bm25_norm[idx]), 3),
+                "bm25": round(float(bm25_norm[idx]), 3), "concept": float(concept[idx]),
                 "tfidf": round(float(cosine_scores[idx]), 3),
             })
         return results
@@ -1180,6 +1201,10 @@ def _local_synthesize(
             )
         ents_stu = [s for s in ents_stu if s["id"].lower() == viewer_sid.lower()]
 
+    if intent == "clarify":
+        return "Bạn muốn tìm sinh viên nào hay buổi học nào? Bạn có thể hỏi ‘Ai vắng nhiều nhất?’ hoặc ‘Buổi nào vắng nhiều nhất?’"
+    if intent == "knowledge_qa":
+        return duc.policy(query,retrieved)
     # CASE 1: Kiểm tra sinh viên X trong ngày D có đi học không
     if intent == "student_date_check" and ents_stu and ents_date:
         lines: list[str] = []
@@ -1459,6 +1484,9 @@ def _local_synthesize(
             return "Lớp hiện **chưa có buổi điểm danh nào được lưu**, nên chưa có thống kê xếp hạng hay cảnh báo vắng."
 
         q_plain = strip_accents(normalize_vi(query).lower())
+        if intent == "at_risk_ranking":
+            ranked = duc.ranking(query,dash)
+            if ranked: return ranked
         banned = [s for s in dash["per_student"] if s.get("ban_status") == "banned"]
         warned = [s for s in dash["per_student"] if s.get("ban_status") == "warning"]
         most_abs = sorted(
@@ -1908,7 +1936,7 @@ def answer_question(
     final_answer = local_answer
     fallback_note = None
 
-    if req_mode == "gemini" and analysis["intent"] not in ("out_of_scope", "greeting"):
+    if req_mode == "gemini" and analysis["intent"] not in ("out_of_scope", "greeting", "clarify"):
         gemini_cfg = {**cfg, "provider": "gemini"}
         # Đảm bảo Gemini luôn có bức tranh tổng quan lớp + xếp hạng 20% + buổi mới nhất bên cạnh Top-K chunks
         pinned_ids = {r["id"] for r in retrieved}
