@@ -17,6 +17,9 @@ def route(q,students,dates):
     if has(s,'xin phep|co phep|khong phep|giay (xin )?(nghi|phep)|nghi phep|vang phep') and has(s,'tinh|quy doi|bao nhieu|tru may|bang may') and not has(s,'da nghi|da vang|con duoc'):return 'knowledge_qa'
     if has(s,'quy che|quy dinh|cong thuc|nguong|ty le vang|ti le vang') and has(s,'tinh|canh bao|cam thi|du thi|chuyen can|vang|nghi hoc'):return 'knowledge_qa'
     if has(s,'(?:15|20) phan tram') and has(s,'cam thi|canh bao|du thi|dieu kien thi'):return 'knowledge_qa'
+    target = comparison_target(s)
+    if target and not students:
+        return target
     if students:return
     if has(s,'nhat|xep hang|top|thu hang') and has(s,'di hoc|nghi|vang|co mat|si so|cup tiet|tron tiet|bo tiet|chuyen can|dong|thua'):
         if has(s,'bua nao|hom nao|ngay nao|buoi nao|tiet nao|buoi hoc nao|ngay hoc nao'):return 'session_extreme'
@@ -42,11 +45,54 @@ def related(query,doc):
     if 10 in a and 10 not in b:return 0.0
     if 2 in a and 10 not in a and 10 in b and 2 not in b:return 0.0
     return len(a&b)/math.sqrt(len(a)*len(b)) if a and b else 0.
+
+SESSION = r'(?:lan|buoi|ngay|ca|tiet|dot)(?: di)?(?: hoc| diem danh)? (?:thu may|nao)|(?:hom|bua|luc|khi) nao'
+ABSENT = 'vang|nghi|cup tiet|tron tiet|bo tiet|thieu mat|khong (?:di hoc|den|co mat|tham gia)'
+LOW = r'(?:it|thap|thua|vang ve|kem|nho|thap hon|it hon)\b.{0,42}\bnhat|toi thieu'
+HIGH = r'(?:nhieu|cao|dong|lon|day du|deu|cham|tot)\b.{0,42}\bnhat|toi da'
+
+
+def comparison_target(s):
+    if not has(s, 'nhat|toi thieu|toi da'):
+        return
+    if has(s, 'nghi toi da|duoc nghi|hoc phi|diem thi|diem so|diem trung binh'):
+        return
+    if not has(s, ABSENT+'|den lop|den|tham du|tham gia|di hoc|co mat|si so|dong|thua|chuyen can|di deu'):
+        return
+    # "Ai nghỉ nhiều buổi nhất" asks for a person, not a date.
+    if has(s, SESSION):
+        return 'session_extreme'
+    if has(s,'ai|(?:ban|nguoi|sinh vien|hoc sinh|thanh vien|dua) nao'):
+        return 'at_risk_ranking'
+
+
+def measure(s):
+    absent = has(s, ABSENT) and not has(s,'vang ve')
+    low = has(s, LOW)
+    if has(s, 'ty le|ti le|phan tram|canh bao|cam thi|top') or not (low or has(s,HIGH)):
+        return None
+    return absent, low
+
+
+def session_answer(query, sessions):
+    metric = measure(plain(query))
+    if not sessions or not metric:
+        return
+    absent, low = metric
+    key = 'absent' if absent else 'present'
+    n = (min if low else max)(row[key] for row in sessions)
+    winners = sorted((r for r in sessions if r[key] == n), key=lambda r:r['date'])
+    dates = ', '.join('/'.join(r['date'].split('-')[::-1]) + f" ({n}/{r['total']} SV)" for r in winners)
+    label = ('Vắng' if absent else 'Có mặt') + (' ít nhất' if low else ' nhiều nhất')
+    return f'{label}: {dates}. Nguồn: bảng điểm danh theo buổi.'
+
+
 def ranking(query,dash):
     s=plain(query)
     if not has(s,'nhat') or has(s,'ty le|ti le|phan tram|%|top|canh bao|cam thi'):return
-    absent=has(s,'vang|nghi|cup tiet|tron tiet|bo tiet')
-    low=has(s,'thap nhat|it nhat')
+    metric=measure(s)
+    if not metric:return
+    absent,low=metric
     data=dash['per_student']
     if not data:return
     count=lambda x:x['total']-x['count'] if absent else x['count']

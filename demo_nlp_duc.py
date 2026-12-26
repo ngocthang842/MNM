@@ -4,6 +4,7 @@ root=Path(__file__).resolve().parent
 tmp=tempfile.TemporaryDirectory()
 os.environ['DIEMDANH_DATA_DIR']=tmp.name
 import rag,db,duc_nlp
+from nlp_examples import augment
 from sklearn.pipeline import Pipeline,FeatureUnion
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -18,6 +19,9 @@ def train():
     data=[(r['cau_hoi'],r['nhan']) for r in csv.DictReader(file.open(encoding='utf-8-sig'))]
     for m,name in [(rag,'intent_clf')]:
         if m is rag:data.extend((q,y) for y,v in extras.items() for q in v.split('|'))
+        added = augment(data, rag._preprocess_for_clf)
+        print('Added pairs:', len(added)//2)
+        data.extend(added)
         pipe=Pipeline([('features',FeatureUnion([('word',TfidfVectorizer(ngram_range=(1,2),sublinear_tf=True)),('char',TfidfVectorizer(analyzer='char_wb',ngram_range=(3,5),min_df=2,sublinear_tf=True))])),('clf',LogisticRegression(C=4,max_iter=1200,class_weight='balanced'))])
         with threadpool_limits(limits=1):pipe.fit([rag._preprocess_for_clf(q,[]) for q,y in data],[y for q,y in data])
         (root/'models').mkdir(exist_ok=True)

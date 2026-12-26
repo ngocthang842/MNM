@@ -547,7 +547,7 @@ def analyze_query(
     ents_date = extract_dates(query, known_dates)
 
     q_plain = " ".join(WORD_RE.findall(strip_accents(normalize_vi(query).lower())))
-    is_group_query = any(
+    is_group_query = bool(duc.comparison_target(duc.plain(query))) or any(
         g in q_plain for g in (
             "nhung ai", "sinh vien nao", "ban nao", "ai bi", "ai dang", "cac ban dang",
             "trong so cac", "top ", "danh sach", "ca lop", "toan lop",
@@ -1347,6 +1347,9 @@ def _local_synthesize(
         ss = dash.get("sessions_summary", [])
         if not ss:
             return "Lớp chưa có buổi điểm danh nào được lưu."
+        direct = duc.session_answer(query, ss)
+        if direct:
+            return direct
         most_pres = max(ss, key=lambda x: x["present"])
         most_abs = max(ss, key=lambda x: x["absent"])
         return (
@@ -1829,6 +1832,12 @@ def _build_extracted_records(
     dash = snapshot["dash"]
     intent = analysis.get("intent", "")
     records: list[dict[str, Any]] = []
+    if is_teacher and intent in ('session_extreme','at_risk_ranking'):
+        question = analysis['normalized_query']
+        detail = (duc.session_answer(question, dash.get('sessions_summary', []))
+                  if intent == 'session_extreme' else duc.ranking(question,dash))
+        if detail:
+            return [{"type":"Thống kê SQL","label":class_code,"detail":detail}]
 
     target_students = analysis.get("students") or []
     if not is_teacher:
