@@ -40,17 +40,27 @@ import db
 SLANG_MAP = {
     "ko": "không",
     "k": "không",
+    "kh": "không",
     "khong": "không",
     "hok": "không",
     "hong": "không",
+    "khum": "không",
     "chx": "chưa",
+    "chs": "chưa",
+    "ch": "chưa",
     "dc": "được",
     "đc": "được",
     "sv": "sinh viên",
     "hs": "sinh viên",
-    "gv": "giáo viên",
+    "gv": "giảng viên",
     "mk": "mật khẩu",
     "pass": "mật khẩu",
+    "mik": "mình",
+    "m": "mình",
+    "t": "tôi",
+    "b": "bạn",
+    "ng": "người",
+    "mn": "mọi người",
     "dd": "điểm danh",
     "cc": "chuyên cần",
     "bn": "bao nhiêu",
@@ -59,15 +69,38 @@ SLANG_MAP = {
     "cam": "cấm",
     "rot": "rớt",
     "ct": "cấm thi",
+    "cb": "cảnh báo",
     "cp": "có phép",
     "kp": "không phép",
     "đk": "điều kiện",
     "dk": "điều kiện",
+    "ds": "danh sách",
+    "bc": "báo cáo",
+    "tl": "tỉ lệ",
+    "sl": "số lượng",
+    "pt": "phần trăm",
     "hq": "hôm qua",
     "hqua": "hôm qua",
     "hn": "hôm nay",
     "hnay": "hôm nay",
+    "trc": "trước",
+    "ms": "mới",
+    "hk": "học",
+    "r": "rồi",
+    "vs": "với",
+    "cx": "cũng",
+    "j": "gì",
+    "z": "vậy",
     "nghi": "nghỉ",
+    "exel": "excel",
+    "ecxel": "excel",
+    "xlsx": "excel",
+    "xls": "excel",
+    "xuat": "xuất",
+    "export": "xuất",
+    "download": "tải",
+    "down": "tải",
+    "tai": "tải",
 }
 
 VI_STOPWORDS = {
@@ -357,9 +390,21 @@ def _predict_intent_ml(query: str, entities_students: list[dict]) -> tuple[str |
     return str(pipe.classes_[best_idx]), float(probs[best_idx])
 
 
+def _is_export_request(q_plain: str) -> bool:
+    has_verb = bool(re.search(r"\b(xuat|tai|lay|cho|gui|in|export|download|down)\b", q_plain))
+    has_file_fmt = bool(re.search(r"\b(excel|xlsx|xls|csv|file|tep)\b", q_plain))
+    has_table_target = bool(re.search(r"\b(bang diem danh|danh sach|bao cao|chuyen can|cam thi)\b", q_plain))
+    return (has_verb and has_file_fmt) or (has_file_fmt and has_table_target) or bool(
+        re.search(r"\b(xuat|tai)\s+(?:ra\s+)?(?:file|excel|csv|bang|danh sach|bao cao)\b", q_plain)
+    )
+
+
 def _rule_classify_intent(query: str, entities_students: list[dict], entities_dates: list[str]) -> str:
     """Phân loại ý định câu hỏi tiếng Việt theo bộ luật dự phòng."""
     q_plain = strip_accents(normalize_vi(query).lower())
+
+    if _is_export_request(q_plain):
+        return "export_file"
 
     if any(k in q_plain for k in (
         "lich thi", "phong thi", "hoc phi", "hoc bong", "phuc khao", "gpa", "thang diem 4",
@@ -444,6 +489,10 @@ def _rule_classify_intent(query: str, entities_students: list[dict], entities_da
 def classify_intent(query: str, entities_students: list[dict], entities_dates: list[str]) -> tuple[str, float, str]:
     """Kết hợp Mô hình ML đã train (TF-IDF + LogisticRegression) và Bộ luật bảo vệ thực thể."""
     q_plain = strip_accents(normalize_vi(query).lower())
+
+    # Guard 0: Yêu cầu xuất / tải file Excel hoặc CSV
+    if _is_export_request(q_plain):
+        return "export_file", 0.99, "rule_guard"
 
     # Guard 1: Khiếu nại điểm danh sai -> ưu tiên appeal dù có ngày/SV
     if (
@@ -1873,6 +1922,60 @@ def _build_extracted_records(
     return records
 
 
+def _build_export_action(
+    query: str,
+    analysis: dict[str, Any],
+    snapshot: dict[str, Any],
+    class_code: str,
+    class_id: int,
+    user: dict,
+) -> tuple[str, dict[str, Any] | None]:
+    if user.get("role") != "teacher":
+        return (
+            "🔒 Tính năng **xuất file Excel / CSV** danh sách điểm danh chỉ dành cho **Giáo viên**.",
+            None,
+        )
+    q_plain = strip_accents(normalize_vi(query).lower())
+    fmt = "csv" if "csv" in q_plain and "excel" not in q_plain else "xlsx"
+    ents_date = analysis.get("dates") or []
+    dash = snapshot["dash"]
+
+    if any(k in q_plain for k in ("cam thi", "canh bao", "20%", "15%")):
+        scope = "banned"
+        target_date = ""
+        scope_label = "Danh sách Cấm thi (>20%) & Cảnh báo (15–20%)"
+        fname = f"camthi_{class_code}_{datetime.now().strftime('%Y-%m-%d')}.{fmt}"
+    elif ents_date:
+        scope = "date"
+        target_date = ents_date[0]
+        scope_label = f"Chi tiết buổi học ngày {fmt_vn_date(target_date)}"
+        fname = f"diemdanh_{class_code}_{target_date}.{fmt}"
+    else:
+        scope = "all"
+        target_date = ""
+        scope_label = f"Bảng điểm danh tổng hợp từ đầu kỳ ({dash['total_sessions']} buổi, {dash['total_students']} SV)"
+        fname = f"chuyencan_{class_code}_{datetime.now().strftime('%Y-%m-%d')}.{fmt}"
+
+    url = f"/api/export/attendance.{fmt}?class_id={class_id}&scope={scope}"
+    if target_date:
+        url += f"&date={target_date}"
+
+    dl = {
+        "url": url,
+        "filename": fname,
+        "format": fmt.upper(),
+        "scope": scope,
+        "label": f"Tải file {fmt.upper()} ({fname})",
+    }
+    msg = (
+        f"📥 **Đã sẵn sàng xuất file {fmt.upper()} cho lớp {class_code}!**\n"
+        f"- **Nội dung:** {scope_label}\n"
+        f"- **Tên tệp:** `{fname}`\n\n"
+        f"Hệ thống sẽ tự động tải về, hoặc bạn bấm nút bên dưới để tải lại bất kỳ lúc nào."
+    )
+    return msg, dl
+
+
 def answer_question(
     question: str,
     class_code: str,
@@ -1895,10 +1998,16 @@ def answer_question(
     retriever = HybridRetriever(chunks)
     retrieved = retriever.search(question, analysis=analysis, top_k=top_k)
 
-    # Luôn tính sẵn câu trả lời chuẩn xác từ Local NLG làm đối chứng / dự phòng
-    local_answer = _local_synthesize(
-        question, analysis, retrieved, snapshot, class_code, class_name, user, class_id=class_id
-    )
+    download_info: dict[str, Any] | None = None
+    if analysis["intent"] == "export_file":
+        local_answer, download_info = _build_export_action(
+            question, analysis, snapshot, class_code, class_id, user
+        )
+    else:
+        # Luôn tính sẵn câu trả lời chuẩn xác từ Local NLG làm đối chứng / dự phòng
+        local_answer = _local_synthesize(
+            question, analysis, retrieved, snapshot, class_code, class_name, user, class_id=class_id
+        )
 
     cfg = get_rag_config()
     is_student = user.get("role") == "student"
@@ -1908,7 +2017,7 @@ def answer_question(
     final_answer = local_answer
     fallback_note = None
 
-    if req_mode == "gemini" and analysis["intent"] not in ("out_of_scope", "greeting"):
+    if req_mode == "gemini" and analysis["intent"] not in ("out_of_scope", "greeting", "export_file"):
         gemini_cfg = {**cfg, "provider": "gemini"}
         # Đảm bảo Gemini luôn có bức tranh tổng quan lớp + xếp hạng 20% + buổi mới nhất bên cạnh Top-K chunks
         pinned_ids = {r["id"] for r in retrieved}
@@ -1956,6 +2065,7 @@ def answer_question(
         "answer": final_answer,
         "generator": generator_used,
         "fallback_note": fallback_note,
+        "download": download_info,
         "extracted": extracted,
         "nlp": {
             "intent": analysis["intent"],

@@ -1480,6 +1480,9 @@ function appendChatMsg(role, content, extra){
   let html = role === "user" ? esc(content) : renderMd(content);
 
   if(extra){
+    if(extra.download && extra.download.url){
+      html += `<div style="margin-top:8px"><a class="p sm" href="${esc(extra.download.url)}" download="${esc(extra.download.filename || '')}" style="display:inline-block;padding:6px 12px;border-radius:6px;text-decoration:none;font-weight:600">📥 ${esc(extra.download.label || 'Tải file xuống')}</a></div>`;
+    }
     if(extra.fallback_note){
       html += `<div class="tag warnc" style="margin-top:6px">⚠️ ${esc(extra.fallback_note)}</div>`;
     }
@@ -1540,6 +1543,14 @@ async function sendChat(){
   try{
     const res = await api("POST", "/api/rag/ask", {question: q, history: chatHistory, mode: chatMode});
     appendChatMsg("bot", res.answer, res);
+    if(res.download && res.download.url){
+      const a = document.createElement("a");
+      a.href = res.download.url;
+      a.download = res.download.filename || "";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
     chatHistory.push({role:"user", content:q}, {role:"assistant", content:res.answer});
     if(chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
   }catch(e){
