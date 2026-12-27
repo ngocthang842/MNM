@@ -12,15 +12,24 @@ def route(q,students,dates):
     s=plain(q)
     if has(s,'hoc phi|lich thi|diem thi|hoc bong|diem trung binh|thoi tiet|bong da'):return 'out_of_scope'
     if has(s,'giay|don|nghi phep') and has(s,'han nop|thoi han|cham nhat|bao lau|may ngay'):return 'knowledge_qa'
-    if not dates and has(s,'co ly do|co don xin phep') and has(s,'tinh|quy doi'):return 'knowledge_qa'
+    if dates and has(s,'buoi moi nhat|buoi gan nhat|hom nay') and has(s,'vang|bao nhieu nguoi|diem danh'):return 'session_summary'
     if dates or has(s,'khieu nai|bi ghi vang|vang oan|di hoc ma|nop giay|gui giay|ghi nham'):return
-    if has(s,'xin phep|co phep|khong phep|giay (xin )?(nghi|phep)|nghi phep|vang phep') and has(s,'tinh|quy doi|bao nhieu|tru may|bang may') and not has(s,'da nghi|da vang|con duoc'):return 'knowledge_qa'
-    if has(s,'quy che|quy dinh|cong thuc|nguong|ty le vang|ti le vang') and has(s,'tinh|canh bao|cam thi|du thi|chuyen can|vang|nghi hoc'):return 'knowledge_qa'
-    if has(s,'(?:15|20) phan tram') and has(s,'cam thi|canh bao|du thi|dieu kien thi'):return 'knowledge_qa'
+    if has(s,'tong quan|tinh hinh') and has(s,'lop'):return 'class_overview'
+    if students:
+        if has(s,'cam thi|canh bao|du thi|duoc nghi|dieu kien thi'):return 'check_ban_exam'
+        if has(s,'ti le vang|ty le vang|co phep|khong phep'):return 'student_summary'
+        return
     target = comparison_target(s)
-    if target and not students:
-        return target
-    if students:return
+    if target:return target
+    if has(s,'ai|sinh vien nao|ban nao|danh sach|lop|toi|em|minh|chung toi|con duoc nghi'):
+        if has(s,'cam thi|canh bao|du thi|duoc nghi|dieu kien thi'):return 'check_ban_exam'
+        if has(s,'lop') and has(s,'luot|bao nhieu') and has(s,'co phep|khong phep'):return 'class_overview'
+        return
+    if has(s,'ti le vang|ty le vang') and has(s,'tinh|quy doi'):return 'knowledge_qa'
+    if has(s,'co ly do|co don xin phep') and has(s,'tinh|quy doi'):return 'knowledge_qa'
+    if has(s,'xin phep|co phep|khong phep|giay (xin )?(nghi|phep)|nghi phep|vang phep') and has(s,'tinh|quy doi|bao nhieu|tru may|bang may') and not has(s,'da nghi|da vang|con duoc'):return 'knowledge_qa'
+    if has(s,'quy che|quy dinh|cong thuc|nguong|cach tinh') and has(s,'tinh|canh bao|cam thi|du thi|chuyen can|vang|nghi hoc'):return 'knowledge_qa'
+    if has(s,'(?:15|20) phan tram') and has(s,'cam thi|canh bao|du thi|dieu kien thi'):return 'knowledge_qa'
     if has(s,'nhat|xep hang|top|thu hang') and has(s,'di hoc|nghi|vang|co mat|si so|cup tiet|tron tiet|bo tiet|chuyen can|dong|thua'):
         if has(s,'bua nao|hom nao|ngay nao|buoi nao|tiet nao|buoi hoc nao|ngay hoc nao'):return 'session_extreme'
         if has(s,'dua nao|ai|ban nao|sinh vien nao|nguoi nao|top|xep hang'):return 'at_risk_ranking'
@@ -57,7 +66,7 @@ def comparison_target(s):
         return
     if has(s, 'nghi toi da|duoc nghi|hoc phi|diem thi|diem so|diem trung binh'):
         return
-    if not has(s, ABSENT+'|den lop|den|tham du|tham gia|di hoc|co mat|si so|dong|thua|chuyen can|di deu'):
+    if not has(s, ABSENT+'|den lop|toi lop|den|tham du|tham gia|di hoc|co mat|si so|dong|thua|chuyen can|di deu'):
         return
     # "Ai nghỉ nhiều buổi nhất" asks for a person, not a date.
     if has(s, SESSION):
@@ -75,6 +84,8 @@ def measure(s):
 
 
 def session_answer(query, sessions):
+    if has(plain(query),'vang nhieu nhat') and has(plain(query),'dong nhat'):
+        return session_answer('vắng nhiều nhất',sessions) + '\n' + session_answer('đông nhất',sessions) if sessions else None
     metric = measure(plain(query))
     if not sessions or not metric:
         return
@@ -89,15 +100,27 @@ def session_answer(query, sessions):
 
 def ranking(query,dash):
     s=plain(query)
-    if not has(s,'nhat') or has(s,'ty le|ti le|phan tram|%|top|canh bao|cam thi'):return
-    metric=measure(s)
-    if not metric:return
-    absent,low=metric
-    data=dash['per_student']
-    if not data:return
-    count=lambda x:x['total']-x['count'] if absent else x['count']
-    n=(min if low else max)(map(count,data))
-    return ('Vắng' if absent else 'Có mặt')+(' ít nhất' if low else ' nhiều nhất')+f' ({n} buổi): '+', '.join(f"{x['name']} ({x['id']})" for x in data if count(x)==n)+'. Nguồn: bảng điểm danh, đếm số buổi thực tế.'
+    if not has(s,'nhat') or has(s,'top|canh bao|cam thi'):return
+    ratio = has(s,'ty le vang|ti le vang|phan tram vang')
+    metric = (True,has(s,'thap nhat|it nhat')) if ratio else measure(s)
+    data = dash['per_student']
+    if not metric or not data:return
+    absent,low = metric
+    def score(row):
+        if ratio:return row['absent_pct']
+        if not absent:return row['count']
+        return row['unexcused'] + 0.5 * row['excused']
+    n = (min if low else max)(map(score,data))
+    winners = [r for r in data if score(r)==n]
+    label = 'Tỉ lệ vắng' if ratio else ('Vắng' if absent else 'Có mặt')
+    label += (' thấp nhất' if low else ' cao nhất') if ratio else (' ít nhất' if low else ' nhiều nhất')
+    value = f'{n:g}%' if ratio else f'{n:g} buổi'
+    lines = [f'{label} ({value}) · {len(winners)} SV']
+    lines.extend(f"- {r['name']} ({r['id']})" for r in winners[:5])
+    if len(winners)>5:lines.append(f'… và {len(winners)-5} SV đồng hạng.')
+    if absent:lines.append('Vắng có phép tính 0,5 buổi. Không phép tính 1 buổi.')
+    return '\n'.join(lines+['Nguồn: bảng điểm danh.'])
+
 def policy(query,results):
     s=plain(query)
     docs=[d for d in results if d['doc_type']=='knowledge']
@@ -107,9 +130,9 @@ def policy(query,results):
     source='\n\nNguồn: '+d['title']+' · '+d['source']
     if d['id']=='builtin:cong-thuc-chuyen-can':
         if has(s,'han nop|bao lau|may ngay|thoi han|cham nhat'):return 'Quy chế hiện có chưa nêu thời hạn nộp giấy phép.'
-        if has(s,'cam thi|du thi|canh bao|nguong|dieu kien thi'):
-            return 'Đến 15% vẫn đủ điều kiện. Trên 15% đến hết 20% là cảnh báo. Chỉ khi vượt 20% mới bị cấm thi.'+source
-        return 'Vắng có phép tính 0,5 buổi, không phép tính 1 buổi. Tỷ lệ vắng = (số buổi không phép + 0,5 × số buổi có phép) / tổng buổi đã học × 100%.'+source
+        return ('Vắng có phép tính 0,5 buổi, không phép tính 1 buổi. '
+                'Tỉ lệ vắng = (số buổi không phép + 0,5 × số buổi có phép) / tổng buổi đã học × 100%. '
+                'Đến 15% vẫn đủ điều kiện. Trên 15% đến hết 20% là cảnh báo. Chỉ khi vượt 20% mới bị cấm thi.') + source
     return d['content']+source
 
 

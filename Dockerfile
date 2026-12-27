@@ -13,7 +13,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements-cloud.txt
 
 # Copy mã nguồn & mô hình AI (YuNet, SFace, Intent Classifier)
-COPY app.py db.py detector.py recognizer.py rag.py ./
+COPY app.py db.py detector.py recognizer.py rag.py duc_nlp.py ./
 COPY models ./models
 COPY static ./static
 

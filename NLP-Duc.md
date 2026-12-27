@@ -1,23 +1,21 @@
-# Hỏi đáp chuyên cần tiếng Việt • thử nghiệm Local
+# Kiểm tra chuyên cần lớp MNM-01
 
-Chạy tại thư mục gốc. Mô hình của nhánh này dùng Python 3.13, scikit-learn 1.6.1 và NumPy 2.2.5. Sử dụng môi trường riêng và mô hình từ nguồn tin cậy. Nếu phiên bản thư viện khác, huấn luyện lại trong môi trường đích trước khi chạy.
+Chạy tại thư mục gốc. Dùng môi trường tương thích với model của nhóm (scikit-learn 1.9.1). Khi phát hiện cảnh báo lệch phiên bản, rag.py bỏ qua model và dùng luật. Không dùng phiên bản pickle không rõ nguồn.
 
-    python demo_nlp_duc.py --train
+    python test_chips_duc.py
+    python demo_nlp_duc.py
     python test_nlp_duc.py
-    python demo_nlp_duc.py --chat
 
-Lệnh đầu đọc data/intent_dataset.csv và thay models/intent_clf.pkl, sau đó chạy 11 tình huống. Có thể bỏ --train nếu đã có mô hình tương thích. Mỗi chương trình dùng SQLite tạm với 4 sinh viên giả lập. Hạn 48 giờ chỉ dùng để kiểm thử.
+test_chips_duc.py đọc câu hỏi trực tiếp từ static/index.html và static/student.html, sao lưu SQLite vào thư mục tạm và gọi answer_question ở chế độ local. Mặc định dùng data/diemdanh.db, có thể đặt DIEMDANH_DATA_DIR. Kiểm tra theo ngày chạy, từng mã SV, số buổi, phần trăm, ngưỡng và quyền. Hai lệnh sau dùng lớp giả lập riêng. Hạn 48 giờ chỉ là ví dụ.
 
-## Huấn luyện và truy xuất
+## Huấn luyện
 
-Bộ 2.050 mẫu ban đầu cộng 18 câu cũ và 144 cặp mới từ nlp_examples.py sau lọc trùng cho 2.356 dòng, 13 nhãn. Hai bản có dấu và bỏ dấu thường trùng vector sau chuẩn hóa. Chúng tăng trọng số ví dụ và không phải hai ý độc lập. Bộ phân loại ghép TF-IDF từ và ký tự với Logistic Regression.
+Dùng python train_intent.py trong bản làm việc riêng có dữ liệu huấn luyện được phép sử dụng, cài scikit-learn đúng phiên bản và matplotlib. Lệnh sẽ thay model và sinh báo cáo. Không đưa model thử nghiệm lên Git. Demo không ghi model. Đã chuyển 18 mẫu và 144 biến thể sang data/intent_seed.csv. Quy trình chuẩn ẩn tên, sinh biến thể không dấu, đánh giá StratifiedGroupKFold theo câu gốc, lưu metadata. nlp_examples.py chỉ hỗ trợ tạo ví dụ và kiểm thử.
 
-duc_nlp.py tách người / buổi, có mặt / vắng, ít / nhiều. Ví dụ “Lần học nào có ít bạn đến nhất?” trả về ngày 03/10/2026, có mặt 2/4 SV, thay vì tên sinh viên. Khi bằng nhau, liệt kê các buổi đồng hạng. Phần quy chế dùng 11 nhóm đặc trưng thủ công với BM25 và TF-IDF, không dùng Transformer.
+## Đối chiếu ngày 27/12/2026
 
-## Kiểm thử cục bộ
+Bản sao MNM-01 có 59 SV, 5 buổi, 101 lượt có mặt. 6 câu GV và 4 câu SV trên từng hồ sơ đã được kiểm tra ở tầng trả lời, không qua giao diện hay Gemini. Ngày kiểm tra chưa có dữ liệu điểm danh. Buổi mới nhất ngày 09/12 có 2 SV. Ba buổi 23/10, 28/10 và 04/11 cùng có 25 SV. Có 38 SV vượt 20%. DB không có bản ghi nghỉ phép nên kiểm thử riêng trường hợp đồng số buổi vắng thô nhưng khác trọng số.
 
-- 74 lượt so sánh gồm 37 câu và bản không dấu. Kiểm tra nhãn, ngày hoặc MSSV, chiều so sánh, số lượng và nội dung đối chiếu.
-- 9 kiểm tra thêm về quyền, hỏi lại, quy chế, ngữ cảnh và đồng hạng.
-- kiem-tra-cuoi.csv giữ kết quả lịch sử 36/40 và 38/40 của hai bản trước. Chạy lại 40 lượt đó trên bản này, riêng ML tăng từ 34 lên 36 lượt đúng, kết hợp luật đạt 40. Bộ này đã dùng để sửa lỗi nên chỉ đo hồi quy, không ước lượng độ chính xác trên câu mới.
+Bản huấn luyện thử dùng scikit-learn 1.6.1, bỏ bước vẽ biểu đồ vì thiếu matplotlib. 404 câu gốc, 3.095 mẫu, 13 nhãn. Accuracy 83,65%, macro F1 80,47% trên 5 fold. Đây không phải chỉ số của model gốc lưu trên nhánh. Bộ 40 câu đã dùng trong phát triển chỉ để kiểm tra hồi quy.
 
-Chưa đánh giá lại F1 toàn bộ 13 nhãn, Gemini hoặc Render.
+Khi hỏi theo người hoặc lớp, lấy dữ liệu chuyên cần trước. Câu hỏi chung về công thức và ngưỡng trả cả hai nội dung. Xếp hạng vắng tính 0,5 cho có phép, 1 cho không phép. Hiển thị tối đa 5 tên cùng số người đồng hạng còn lại.

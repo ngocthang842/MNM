@@ -319,7 +319,10 @@ def _load_intent_clf() -> dict[str, Any] | None:
         _INTENT_CLF_TRIED = True
         if _INTENT_MODEL_PATH.exists():
             try:
-                with _INTENT_MODEL_PATH.open("rb") as f:
+                import warnings
+                from sklearn.exceptions import InconsistentVersionWarning
+                with warnings.catch_warnings(), _INTENT_MODEL_PATH.open("rb") as f:
+                    warnings.simplefilter("error", InconsistentVersionWarning)
                     _INTENT_CLF_CACHE = pickle.load(f)
             except Exception:
                 _INTENT_CLF_CACHE = None
@@ -547,7 +550,8 @@ def analyze_query(
     ents_date = extract_dates(query, known_dates)
 
     q_plain = " ".join(WORD_RE.findall(strip_accents(normalize_vi(query).lower())))
-    is_group_query = bool(duc.comparison_target(duc.plain(query))) or any(
+    policy_question = not ents_stu and not ents_date and duc.route(query, [], []) == 'knowledge_qa'
+    is_group_query = policy_question or bool(duc.comparison_target(duc.plain(query))) or any(
         g in q_plain for g in (
             "nhung ai", "sinh vien nao", "ban nao", "ai bi", "ai dang", "cac ban dang",
             "trong so cac", "top ", "danh sach", "ca lop", "toan lop",
@@ -667,7 +671,7 @@ def analyze_query(
                         break
 
     # Nếu sinh viên đăng nhập hỏi chung kiểu "Đã vắng mấy buổi?", "Điểm danh chưa?", "hq e co di hoc k?" -> gán chính SV đó
-    if user.get("role") == "student" and not ents_stu:
+    if user.get("role") == "student" and not ents_stu and not policy_question and not is_group_query:
         personal_hints = (
             "vang may buoi", "nghi may buoi", "di hoc may buoi", "ti le", "chuyen can",
             "diem danh chua", "co mat chua", "cam thi", "du dieu kien", "20%", "bao nhieu buoi",
@@ -1534,6 +1538,10 @@ def _local_synthesize(
                 f"- Sĩ số lớp: **{dash['total_students']}** sinh viên.\n"
                 f"- Số buổi đã điểm danh: **{dash['total_sessions']}** buổi."
             )
+        if duc.has(duc.plain(query),'co phep|khong phep') and duc.has(duc.plain(query),'luot|bao nhieu'):
+            exc = dash['total_excused_all']
+            unexc = sum(st['unexcused'] for st in dash['per_student'])
+            return f"Lớp {class_code} có {exc} lượt vắng có phép và {unexc} lượt vắng không phép."
         banned_cnt = sum(1 for s in dash["per_student"] if s.get("ban_status") == "banned")
         warned_cnt = sum(1 for s in dash["per_student"] if s.get("ban_status") == "warning")
         ok_cnt = sum(1 for s in dash["per_student"] if s.get("ban_status") == "ok")

@@ -37,9 +37,12 @@ def run():
     with Path(__file__).with_name('kiem-tra-cuoi.csv').open(encoding='utf-8-sig') as f:
         cases = list(csv.DictReader(f))
     features = [demo.rag._preprocess_for_clf(r['Câu'], []) for r in cases]
-    model = demo.rag._load_intent_clf()['pipeline']
-    predicted = model.predict(features)
-    print('ML only:', sum(r['Mong đợi'] == y for r,y in zip(cases,predicted)), '/', len(cases))
+    bundle = demo.rag._load_intent_clf()
+    if bundle:
+        predicted = bundle["pipeline"].predict(features)
+        print("ML only:",sum(r["Mong đợi"] == y for r,y in zip(cases,predicted)), "/",len(cases))
+    else:
+        print("No compatible model. Testing rules only.")
     for row in cases:
         assert demo.rag.classify_intent(row['Câu'], [], [])[0] == row['Mong đợi'], row
     print('Regression set:', len(cases), 'passed')
