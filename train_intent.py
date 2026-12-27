@@ -39,13 +39,17 @@ CM_PATH = MODELS_DIR / "confusion_matrix.png"
 DB_PATH = DATA_DIR / "diemdanh.db"
 
 SLANG_REPLACEMENTS = [
-    (r"\bkhong\b", ["k", "ko", "khum"]),
-    (r"\bkhông\b", ["k", "ko"]),
+    (r"\bkhong\b", ["k", "ko", "kh", "khum", "hok"]),
+    (r"\bkhông\b", ["k", "ko", "kh", "khum", "hok"]),
     (r"\bem\b", ["e"]),
+    (r"\bmình\b", ["mik", "m"]),
+    (r"\btôi\b", ["t"]),
     (r"\bđược\b", ["dc", "đc"]),
     (r"\bduoc\b", ["dc"]),
     (r"\brồi\b", ["r"]),
     (r"\broi\b", ["r"]),
+    (r"\bchưa\b", ["ch", "chx", "chs"]),
+    (r"\bchua\b", ["ch", "chx", "chs"]),
     (r"\bcấm thi\b", ["ct"]),
     (r"\bcam thi\b", ["ct"]),
     (r"\bcó phép\b", ["cp"]),
@@ -56,30 +60,46 @@ SLANG_REPLACEMENTS = [
     (r"\bsinh vien\b", ["sv"]),
     (r"\bmật khẩu\b", ["mk"]),
     (r"\bmat khau\b", ["mk"]),
-    (r"\bbao nhiêu\b", ["bn", "may"]),
+    (r"\bbao nhiêu\b", ["bn", "bnh", "may"]),
     (r"\bhôm qua\b", ["hqua", "hq"]),
     (r"\bhom qua\b", ["hqua", "hq"]),
     (r"\bhôm nay\b", ["hnay", "hn"]),
     (r"\bhom nay\b", ["hnay", "hn"]),
     (r"\bđiểm danh\b", ["dd"]),
+    (r"\bdiem danh\b", ["dd"]),
+    (r"\bchuyên cần\b", ["cc"]),
+    (r"\bchuyen can\b", ["cc"]),
+    (r"\bdanh sách\b", ["ds"]),
+    (r"\bdanh sach\b", ["ds"]),
+    (r"\bbáo cáo\b", ["bc"]),
+    (r"\bbao cao\b", ["bc"]),
     (r"\bhọc phí\b", ["hp"]),
     (r"\bhọc bổng\b", ["hb"]),
+    (r"\bexcel\b", ["exel", "ecxel", "xlsx"]),
+    (r"\bxuất\b", ["xuat", "export"]),
+    (r"\btải\b", ["tai", "down", "download"]),
 ]
 
-PREFIX_FILLERS = ["", "cho mình hỏi ", "thầy ơi ", "bot ơi ", "ad ơi ", "cho em hỏi "]
-SUFFIX_FILLERS = ["", " ạ", " nhé", " nha", " vậy", " với"]
+PREFIX_FILLERS = ["", "cho mình hỏi ", "thầy ơi ", "bot ơi ", "ad ơi ", "cho em hỏi ", "cho t ", "mik hỏi "]
+SUFFIX_FILLERS = ["", " ạ", " nhé", " nha", " vậy", " với", " đi", " với ạ"]
 
 SLANG_NORM_MAP = {
-    "k": "khong", "ko": "khong", "hok": "khong", "khum": "khong",
+    "k": "khong", "ko": "khong", "kh": "khong", "hok": "khong", "khum": "khong", "hong": "khong",
     "dc": "duoc", "đc": "duoc", "dk": "duoc",
     "sv": "sinh vien", "hs": "sinh vien",
     "gv": "giang vien",
     "kp": "khong phep", "cp": "co phep",
-    "ct": "cam thi", "dd": "diem danh",
+    "ct": "cam thi", "cb": "canh bao", "dd": "diem danh", "cc": "chuyen can",
     "mk": "mat khau", "pw": "mat khau",
+    "mik": "minh", "m": "minh", "t": "toi", "b": "ban", "ng": "nguoi", "mn": "moi nguoi",
+    "ds": "danh sach", "bc": "bao cao", "tl": "ti le", "sl": "so luong", "pt": "phan tram",
     "hp": "hoc phi", "hb": "hoc bong",
-    "bn": "bao nhieu", "hq": "hom qua", "hqua": "hom qua", "hn": "hom nay", "hnay": "hom nay",
-    "e": "em", "r": "roi", "ntn": "nhu the nao",
+    "bn": "bao nhieu", "bnh": "bao nhieu",
+    "hq": "hom qua", "hqua": "hom qua", "hn": "hom nay", "hnay": "hom nay",
+    "trc": "truoc", "ms": "moi", "hk": "hoc", "vs": "voi", "cx": "cung", "j": "gi", "z": "vay",
+    "e": "em", "r": "roi", "ch": "chua", "chx": "chua", "chs": "chua", "ntn": "nhu the nao",
+    "exel": "excel", "ecxel": "excel", "xlsx": "excel", "xls": "excel",
+    "export": "xuat", "down": "tai", "download": "tai",
 }
 
 

@@ -1454,32 +1454,201 @@ def session_delete(date: str, class_id: int = 1, u=Depends(teacher_only)):
     return {"ok": True}
 
 
-# ---------- Xuất báo cáo chuyên cần CSV (tương thích Excel tiếng Việt UTF-8 BOM) ----------
-@app.get("/api/export/attendance.csv")
-def export_attendance_csv(class_id: int = 1, u=Depends(teacher_only)):
-    cls = _get_class_or_404(class_id)
-    mat = db.attendance_matrix(cls["code"], class_id=cls["id"])
-    buf = io.StringIO()
-    buf.write("\ufeff")  # UTF-8 BOM để mở trực tiếp trên Microsoft Excel không lỗi font tiếng Việt
-    writer = csv.writer(buf)
+# ---------- Xuất báo cáo chuyên cần CSV & Excel (.xlsx) ----------
+def _build_xlsx_bytes(sheet_title: str, headers: list[str], rows: list[list[object]]) -> bytes:
+    """Tạo file Excel .xlsx thuần bằng thư viện chuẩn (zipfile + XML), không cần openpyxl."""
+    from xml.sax.saxutils import escape
 
+    def _col_letter(idx: int) -> str:
+        res = ""
+        n = idx + 1
+        while n > 0:
+            n, rem = divmod(n - 1, 26)
+            res = chr(65 + rem) + res
+        return res
+
+    all_rows = [headers] + rows
+    col_widths = [max(8, min(42, max((len(str(r[c])) if c < len(r) else 0) for r in all_rows) + 3)) for c in range(len(headers))]
+
+    cols_xml = "<cols>" + "".join(
+        f'<col min="{i + 1}" max="{i + 1}" width="{w}" customWidth="1"/>'
+        for i, w in enumerate(col_widths)
+    ) + "</cols>"
+
+    row_xmls: list[str] = []
+    for r_idx, r in enumerate(all_rows, start=1):
+        cells_xml: list[str] = []
+        style_attr = ' s="1"' if r_idx == 1 else ""
+        for c_idx, val in enumerate(r):
+            ref = f"{_col_letter(c_idx)}{r_idx}"
+            if r_idx > 1 and isinstance(val, (int, float)) and not isinstance(val, bool):
+                cells_xml.append(f'<c r="{ref}" t="n"><v>{val}</v></c>')
+            else:
+                txt = escape(str(val if val is not None else ""))
+                cells_xml.append(
+                    f'<c r="{ref}"{style_attr} t="inlineStr"><is><t xml:space="preserve">{txt}</t></is></c>'
+                )
+        row_xmls.append(f'<row r="{r_idx}">{"".join(cells_xml)}</row>')
+
+    sheet_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        + cols_xml
+        + "<sheetData>"
+        + "".join(row_xmls)
+        + "</sheetData></worksheet>"
+    )
+    styles_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+        '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+        '<fills count="2"><fill><patternFill patternType="none"/></fill>'
+        '<fill><patternFill patternType="gray125"/></fill></fills>'
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        '<cellXfs count="2">'
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+        '</cellXfs></styleSheet>'
+    )
+    safe_title = escape((sheet_title or "DiemDanh")[:31])
+    workbook_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        f'<sheets><sheet name="{safe_title}" sheetId="1" r:id="rId1"/></sheets></workbook>'
+    )
+    wb_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        '</Relationships>'
+    )
+    root_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '</Relationships>'
+    )
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        '</Types>'
+    )
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types.encode("utf-8"))
+        zf.writestr("_rels/.rels", root_rels.encode("utf-8"))
+        zf.writestr("xl/workbook.xml", workbook_xml.encode("utf-8"))
+        zf.writestr("xl/_rels/workbook.xml.rels", wb_rels.encode("utf-8"))
+        zf.writestr("xl/styles.xml", styles_xml.encode("utf-8"))
+        zf.writestr("xl/worksheets/sheet1.xml", sheet_xml.encode("utf-8"))
+    return buf.getvalue()
+
+
+def _collect_export_table(cls: dict, scope: str = "all", date: str = "") -> tuple[str, list[str], list[list[object]], str]:
+    sc = (scope or "all").strip().lower()
+    if sc == "date" and date:
+        det = db.get_session_detail(date, cls["code"], class_id=cls["id"])
+        students = db.list_students(class_id=cls["id"])
+        headers = ["STT", "MSSV", "Họ và tên", "Trạng thái", "Nguồn xác nhận"]
+        rows: list[list[object]] = []
+        if det:
+            pmap = {p["student_id"]: p for p in det["present_items"]}
+            exset = set(det.get("excused_ids", []))
+            for idx, st in enumerate(students, 1):
+                sid = st["id"]
+                if sid in pmap:
+                    src = "SV tự chọn" if pmap[sid].get("claimed_by") == "student" else "GV xác nhận"
+                    rows.append([idx, sid, st["name"], "Có mặt", src])
+                elif sid in exset:
+                    rows.append([idx, sid, st["name"], "Vắng có phép", "Giáo viên"])
+                else:
+                    rows.append([idx, sid, st["name"], "Vắng không phép", "—"])
+        return (
+            f"Buổi {date}",
+            headers,
+            rows,
+            f"diemdanh_{cls['code']}_{date}",
+        )
+
+    if sc == "banned":
+        dash = db.dashboard_stats(cls["code"], class_id=cls["id"])
+        headers = ["STT", "MSSV", "Họ và tên", "Có mặt", "Vắng có phép", "Vắng không phép", "Tổng buổi", "Tỉ lệ vắng (%)", "Điều kiện thi"]
+        rows = []
+        filtered = [s for s in dash["per_student"] if s.get("ban_status") in ("banned", "warning")]
+        target_list = filtered if filtered else dash["per_student"]
+        for idx, s in enumerate(target_list, 1):
+            st_lbl = "Bị cấm thi (>20%)" if s.get("ban_status") == "banned" else "Cảnh báo (15-20%)" if s.get("ban_status") == "warning" else "Đủ điều kiện"
+            rows.append([
+                idx, s["id"], s["name"], s["count"], s["excused"],
+                s.get("unexcused", 0), s["total"], s.get("absent_pct", 0), st_lbl,
+            ])
+        return (
+            f"CamThi_{cls['code']}",
+            headers,
+            rows,
+            f"camthi_{cls['code']}_{_date.today().isoformat()}",
+        )
+
+    mat = db.attendance_matrix(cls["code"], class_id=cls["id"])
     vn_dates = [f"{d[8:10]}/{d[5:7]}/{d[0:4]}" for d in mat["dates"]]
-    writer.writerow([
+    headers = [
         "STT", "MSSV", "Họ và tên",
         *vn_dates,
         "Có mặt", "Vắng có phép", "Vắng không phép", "Tổng số buổi", "Tỉ lệ (%)", "Đánh giá",
-    ])
-    for idx, r in enumerate(mat["rows"], start=1):
-        writer.writerow([
+    ]
+    rows = [
+        [
             idx, r["id"], r["name"],
             *r["cells"],
             r["present"], r["excused"], r["unexcused"], r["total"], r["pct"], r["note"],
-        ])
+        ]
+        for idx, r in enumerate(mat["rows"], start=1)
+    ]
+    return (
+        f"ChuyenCan_{cls['code']}",
+        headers,
+        rows,
+        f"chuyencan_{cls['code']}_{_date.today().isoformat()}",
+    )
 
-    filename = f"chuyencan_{cls['code']}_{_date.today().isoformat()}.csv"
+
+@app.get("/api/export/attendance.csv")
+def export_attendance_csv(class_id: int = 1, scope: str = "all", date: str = "", u=Depends(teacher_only)):
+    cls = _get_class_or_404(class_id)
+    _, headers, rows, base_name = _collect_export_table(cls, scope=scope, date=date)
+    buf = io.StringIO()
+    buf.write("\ufeff")  # UTF-8 BOM để mở trực tiếp trên Microsoft Excel không lỗi font tiếng Việt
+    writer = csv.writer(buf)
+    writer.writerow(headers)
+    writer.writerows(rows)
+
+    filename = f"{base_name}.csv"
     return StreamingResponse(
         iter([buf.getvalue().encode("utf-8")]),
         media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/api/export/attendance.xlsx")
+def export_attendance_xlsx(class_id: int = 1, scope: str = "all", date: str = "", u=Depends(teacher_only)):
+    cls = _get_class_or_404(class_id)
+    sheet_title, headers, rows, base_name = _collect_export_table(cls, scope=scope, date=date)
+    xlsx_bytes = _build_xlsx_bytes(sheet_title, headers, rows)
+    filename = f"{base_name}.xlsx"
+    return StreamingResponse(
+        iter([xlsx_bytes]),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 

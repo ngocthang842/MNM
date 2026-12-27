@@ -241,3 +241,28 @@ hoc bong xet theo tieu chi nao,out_of_scope
 xin bao luu ket qua hoc tap o dau,out_of_scope
 viet code python giup em voi,out_of_scope
 ke chuyen cuoi di bot,out_of_scope
+
+Xuất file excel bảng điểm danh của lớp từ đầu kỳ tới giờ,export_file
+xuất ra file excel,export_file
+xuat file exel diem danh lop,export_file
+tải file excel chuyên cần cả lớp về máy,export_file
+tai bang dd ra file xlsx,export_file
+xuất file csv điểm danh,export_file
+cho tôi xin file excel danh sách cấm thi,export_file
+xuat ds sv bi ct ra file excel,export_file
+xuất báo cáo buổi {ngay} ra file excel,export_file
+tải danh sách điểm danh ngày {ngay} dạng csv,export_file
+bot ơi xuất cho mình file excel tổng hợp,export_file
+in bang diem danh ra file excel di,export_file
+export excel bang diem danh ca lop,export_file
+download file excel chuyen can,export_file
+xuat tep bao cao diem danh lop,export_file
+cho t file excel diem danh tu dau ki toi gio,export_file
+hq ai vang k bot,session_summary
+hnay lop co bn ng di hk,session_summary
+e bi ct ch vay,check_ban_exam
+mik vang may buoi r,student_summary
+sv nao vang nhieu nhat lop z,at_risk_ranking
+tong quan cc ca lop ntn,class_overview
+e di hk ma bi ghi vang oan,appeal
+quen mk thi lm sao lay lai,how_to_use

@@ -1,29 +1,30 @@
 === BÁO CÁO HUẤN LUYỆN INTENT CLASSIFIER (5-FOLD GROUP CV) ===
-Số câu gốc (seeds) : 242
-Tổng mẫu dataset   : 2050 (13 nhãn)
+Số câu gốc (seeds) : 266
+Tổng mẫu dataset   : 2178 (14 nhãn)
 Phương pháp đánh giá: StratifiedGroupKFold (5-Fold, tách theo câu gốc)
-CV Accuracy        : 74.73%
-CV Macro F1        : 72.41%
-CV Weighted F1     : 74.75%
+CV Accuracy        : 71.76%
+CV Macro F1        : 70.51%
+CV Weighted F1     : 72.05%
 
 Chi tiết từng nhãn:
                     precision    recall  f1-score   support
 
-            appeal      0.890     0.585     0.706       207
-   at_risk_ranking      0.518     0.414     0.460        70
-    check_ban_exam      0.791     0.938     0.858       161
-    class_overview      0.733     0.698     0.715       106
-          greeting      0.896     0.845     0.870        71
-        how_to_use      0.709     0.697     0.703       119
-      knowledge_qa      0.440     0.586     0.502        87
-      out_of_scope      0.852     0.874     0.863       238
-   session_extreme      0.556     0.705     0.621        78
-   session_summary      0.844     0.774     0.808       217
-student_date_check      0.654     0.716     0.683       303
-   student_summary      0.803     0.745     0.773       251
-       system_tech      0.805     0.901     0.850       142
+            appeal      0.930     0.723     0.814       166
+   at_risk_ranking      0.528     0.490     0.508        96
+    check_ban_exam      0.772     0.883     0.824       180
+    class_overview      0.636     0.683     0.659       120
+       export_file      1.000     0.902     0.948       132
+          greeting      0.851     0.792     0.820        72
+        how_to_use      0.654     0.736     0.693       121
+      knowledge_qa      0.378     0.500     0.431        84
+      out_of_scope      0.797     0.787     0.792       239
+   session_extreme      0.529     0.657     0.586        70
+   session_summary      0.759     0.770     0.764       200
+student_date_check      0.676     0.660     0.668       288
+   student_summary      0.695     0.648     0.671       264
+       system_tech      0.712     0.678     0.695       146
 
-          accuracy                          0.747      2050
-         macro avg      0.730     0.729     0.724      2050
-      weighted avg      0.758     0.747     0.747      2050
+          accuracy                          0.718      2178
+         macro avg      0.708     0.708     0.705      2178
+      weighted avg      0.728     0.718     0.720      2178
 
