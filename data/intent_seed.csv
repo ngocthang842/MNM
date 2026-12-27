@@ -241,3 +241,165 @@ hoc bong xet theo tieu chi nao,out_of_scope
 xin bao luu ket qua hoc tap o dau,out_of_scope
 viet code python giup em voi,out_of_scope
 ke chuyen cuoi di bot,out_of_scope
+ai hay trốn tiết nhất lớp,at_risk_ranking
+bạn nào có ít lần đi học nhất,at_risk_ranking
+người nghỉ nhiều nhất là ai,at_risk_ranking
+xếp hạng theo số buổi vắng,at_risk_ranking
+ai thường xuyên bỏ học,at_risk_ranking
+sinh viên có mặt nhiều nhất,at_risk_ranking
+hôm nào ít người đến lớp nhất,session_extreme
+buổi học nào đông nhất,session_extreme
+ngày nào lớp thiếu nhiều bạn nhất,session_extreme
+hôm nào sĩ số giảm mạnh nhất,session_extreme
+buổi nào thưa nhất,session_extreme
+ngày nào có đông sinh viên đi học nhất,session_extreme
+vắng có phép quy ra mấy buổi,knowledge_qa
+cách tính ngày nghỉ có giấy phép,knowledge_qa
+xin nghỉ có phép bị trừ mấy buổi,knowledge_qa
+nghỉ có phép được tính bao nhiêu,knowledge_qa
+cách quy đổi vắng không phép,knowledge_qa
+nghỉ phép bằng bao nhiêu ngày vắng,knowledge_qa
+Lần học nào có ít sinh viên tham dự nhất?,session_extreme
+Lần học nào lớp mình tới đông nhất?,session_extreme
+Lần học nào vắng nhiều người nhất?,session_extreme
+Lần học nào ít bạn đến lớp nhất?,session_extreme
+Lần học nào đông đủ nhất?,session_extreme
+Lần học nào có sĩ số thấp nhất?,session_extreme
+Lần học nào cả lớp nghỉ ít nhất?,session_extreme
+Lần học nào nhiều người đi học nhất?,session_extreme
+Lần học nào có số bạn có mặt cao nhất?,session_extreme
+Lần học nào ít người vắng nhất?,session_extreme
+Ca học nào có ít sinh viên tham dự nhất?,session_extreme
+Ca học nào lớp mình tới đông nhất?,session_extreme
+Ca học nào vắng nhiều người nhất?,session_extreme
+Ca học nào ít bạn đến lớp nhất?,session_extreme
+Ca học nào đông đủ nhất?,session_extreme
+Ca học nào có sĩ số thấp nhất?,session_extreme
+Ca học nào cả lớp nghỉ ít nhất?,session_extreme
+Ca học nào nhiều người đi học nhất?,session_extreme
+Ca học nào có số bạn có mặt cao nhất?,session_extreme
+Ca học nào ít người vắng nhất?,session_extreme
+Bữa nào có ít sinh viên tham dự nhất?,session_extreme
+Bữa nào lớp mình tới đông nhất?,session_extreme
+Bữa nào vắng nhiều người nhất?,session_extreme
+Bữa nào ít bạn đến lớp nhất?,session_extreme
+Bữa nào đông đủ nhất?,session_extreme
+Bữa nào có sĩ số thấp nhất?,session_extreme
+Bữa nào cả lớp nghỉ ít nhất?,session_extreme
+Bữa nào nhiều người đi học nhất?,session_extreme
+Bữa nào có số bạn có mặt cao nhất?,session_extreme
+Bữa nào ít người vắng nhất?,session_extreme
+Hôm nào có ít sinh viên tham dự nhất?,session_extreme
+Hôm nào lớp mình tới đông nhất?,session_extreme
+Hôm nào vắng nhiều người nhất?,session_extreme
+Hôm nào ít bạn đến lớp nhất?,session_extreme
+Hôm nào đông đủ nhất?,session_extreme
+Hôm nào có sĩ số thấp nhất?,session_extreme
+Hôm nào cả lớp nghỉ ít nhất?,session_extreme
+Hôm nào nhiều người đi học nhất?,session_extreme
+Hôm nào có số bạn có mặt cao nhất?,session_extreme
+Hôm nào ít người vắng nhất?,session_extreme
+Buổi nào có ít sinh viên tham dự nhất?,session_extreme
+Buổi nào lớp mình tới đông nhất?,session_extreme
+Buổi nào vắng nhiều người nhất?,session_extreme
+Buổi nào ít bạn đến lớp nhất?,session_extreme
+Buổi nào đông đủ nhất?,session_extreme
+Buổi nào có sĩ số thấp nhất?,session_extreme
+Buổi nào cả lớp nghỉ ít nhất?,session_extreme
+Buổi nào nhiều người đi học nhất?,session_extreme
+Buổi nào có số bạn có mặt cao nhất?,session_extreme
+Buổi nào ít người vắng nhất?,session_extreme
+Ngày học nào có ít sinh viên tham dự nhất?,session_extreme
+Ngày học nào lớp mình tới đông nhất?,session_extreme
+Ngày học nào vắng nhiều người nhất?,session_extreme
+Ngày học nào ít bạn đến lớp nhất?,session_extreme
+Ngày học nào đông đủ nhất?,session_extreme
+Ngày học nào có sĩ số thấp nhất?,session_extreme
+Ngày học nào cả lớp nghỉ ít nhất?,session_extreme
+Ngày học nào nhiều người đi học nhất?,session_extreme
+Ngày học nào có số bạn có mặt cao nhất?,session_extreme
+Ngày học nào ít người vắng nhất?,session_extreme
+Tiết nào có ít sinh viên tham dự nhất?,session_extreme
+Tiết nào lớp mình tới đông nhất?,session_extreme
+Tiết nào vắng nhiều người nhất?,session_extreme
+Tiết nào ít bạn đến lớp nhất?,session_extreme
+Tiết nào đông đủ nhất?,session_extreme
+Tiết nào có sĩ số thấp nhất?,session_extreme
+Tiết nào cả lớp nghỉ ít nhất?,session_extreme
+Tiết nào nhiều người đi học nhất?,session_extreme
+Tiết nào có số bạn có mặt cao nhất?,session_extreme
+Tiết nào ít người vắng nhất?,session_extreme
+Đợt điểm danh nào có ít sinh viên tham dự nhất?,session_extreme
+Đợt điểm danh nào lớp mình tới đông nhất?,session_extreme
+Đợt điểm danh nào vắng nhiều người nhất?,session_extreme
+Đợt điểm danh nào ít bạn đến lớp nhất?,session_extreme
+Đợt điểm danh nào đông đủ nhất?,session_extreme
+Đợt điểm danh nào có sĩ số thấp nhất?,session_extreme
+Đợt điểm danh nào cả lớp nghỉ ít nhất?,session_extreme
+Đợt điểm danh nào nhiều người đi học nhất?,session_extreme
+Đợt điểm danh nào có số bạn có mặt cao nhất?,session_extreme
+Đợt điểm danh nào ít người vắng nhất?,session_extreme
+Ai có mặt ít buổi nhất?,at_risk_ranking
+Ai vắng nhiều lần nhất?,at_risk_ranking
+Ai đến lớp đều nhất?,at_risk_ranking
+Ai nghỉ ít buổi nhất?,at_risk_ranking
+Ai bỏ tiết nhiều nhất?,at_risk_ranking
+Ai đi học nhiều buổi nhất?,at_risk_ranking
+Ai đi học ít ngày nhất?,at_risk_ranking
+Ai cúp tiết nhiều lần nhất?,at_risk_ranking
+Sinh viên nào có mặt ít buổi nhất?,at_risk_ranking
+Sinh viên nào vắng nhiều lần nhất?,at_risk_ranking
+Sinh viên nào đến lớp đều nhất?,at_risk_ranking
+Sinh viên nào nghỉ ít buổi nhất?,at_risk_ranking
+Sinh viên nào bỏ tiết nhiều nhất?,at_risk_ranking
+Sinh viên nào đi học nhiều buổi nhất?,at_risk_ranking
+Sinh viên nào đi học ít ngày nhất?,at_risk_ranking
+Sinh viên nào cúp tiết nhiều lần nhất?,at_risk_ranking
+Bạn nào có mặt ít buổi nhất?,at_risk_ranking
+Bạn nào vắng nhiều lần nhất?,at_risk_ranking
+Bạn nào đến lớp đều nhất?,at_risk_ranking
+Bạn nào nghỉ ít buổi nhất?,at_risk_ranking
+Bạn nào bỏ tiết nhiều nhất?,at_risk_ranking
+Bạn nào đi học nhiều buổi nhất?,at_risk_ranking
+Bạn nào đi học ít ngày nhất?,at_risk_ranking
+Bạn nào cúp tiết nhiều lần nhất?,at_risk_ranking
+Người nào có mặt ít buổi nhất?,at_risk_ranking
+Người nào vắng nhiều lần nhất?,at_risk_ranking
+Người nào đến lớp đều nhất?,at_risk_ranking
+Người nào nghỉ ít buổi nhất?,at_risk_ranking
+Người nào bỏ tiết nhiều nhất?,at_risk_ranking
+Người nào đi học nhiều buổi nhất?,at_risk_ranking
+Người nào đi học ít ngày nhất?,at_risk_ranking
+Người nào cúp tiết nhiều lần nhất?,at_risk_ranking
+Học sinh nào có mặt ít buổi nhất?,at_risk_ranking
+Học sinh nào vắng nhiều lần nhất?,at_risk_ranking
+Học sinh nào đến lớp đều nhất?,at_risk_ranking
+Học sinh nào nghỉ ít buổi nhất?,at_risk_ranking
+Học sinh nào bỏ tiết nhiều nhất?,at_risk_ranking
+Học sinh nào đi học nhiều buổi nhất?,at_risk_ranking
+Học sinh nào đi học ít ngày nhất?,at_risk_ranking
+Học sinh nào cúp tiết nhiều lần nhất?,at_risk_ranking
+Vắng có phép thì tính bao nhiêu buổi?,knowledge_qa
+Vắng có phép được quy đổi thế nào?,knowledge_qa
+Vắng có phép tính ra sao?,knowledge_qa
+Vắng có phép bị trừ mấy buổi?,knowledge_qa
+Vắng có phép được tính bằng mấy lần vắng?,knowledge_qa
+Nghỉ có giấy phép thì tính bao nhiêu buổi?,knowledge_qa
+Nghỉ có giấy phép được quy đổi thế nào?,knowledge_qa
+Nghỉ có giấy phép tính ra sao?,knowledge_qa
+Nghỉ có giấy phép bị trừ mấy buổi?,knowledge_qa
+Nghỉ có giấy phép được tính bằng mấy lần vắng?,knowledge_qa
+Vắng không phép thì tính bao nhiêu buổi?,knowledge_qa
+Vắng không phép được quy đổi thế nào?,knowledge_qa
+Vắng không phép tính ra sao?,knowledge_qa
+Vắng không phép bị trừ mấy buổi?,knowledge_qa
+Vắng không phép được tính bằng mấy lần vắng?,knowledge_qa
+Nghỉ có lý do thì tính bao nhiêu buổi?,knowledge_qa
+Nghỉ có lý do được quy đổi thế nào?,knowledge_qa
+Nghỉ có lý do tính ra sao?,knowledge_qa
+Nghỉ có lý do bị trừ mấy buổi?,knowledge_qa
+Nghỉ có lý do được tính bằng mấy lần vắng?,knowledge_qa
+Hạn nộp đơn xin nghỉ là khi nào?,knowledge_qa
+Giấy phép nộp trong bao lâu?,knowledge_qa
+Hạn cuối nộp giấy xin phép là lúc nào?,knowledge_qa
+Chậm nhất mấy ngày phải nộp giấy?,knowledge_qa
